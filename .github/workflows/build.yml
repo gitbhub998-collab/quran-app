@@ -22,7 +22,8 @@ jobs:
           cache: true
       - name: Decode fonts and logo
         run: |
-          mkdir -p assets/fonts assets/art
+          mkdir -p assets/fonts assets/art assets/reciters
+          for f in photos_b64/*.b64; do n=$(basename "$f" .b64); base64 -d "$f" > "assets/reciters/$n"; done
           for f in fonts_b64/*.b64; do n=$(basename "$f" .gz.b64); base64 -d "$f" | gunzip > "assets/fonts/$n"; done
           base64 -d art_b64/logo.jpg.b64 > assets/art/logo.jpg
           pip install fonttools
