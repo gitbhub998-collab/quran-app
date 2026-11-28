@@ -43,6 +43,7 @@ class RadioController extends ChangeNotifier {
   RadioStatus get status => _status;
   double get volume => _volume;
   bool get isPlaying => _status == RadioStatus.playing;
+  bool get isWanted => _wantPlaying;
 
   /// Time left before the sleep timer stops playback, or null when no timer runs.
   Duration? get sleepRemaining => _sleepRemaining;
@@ -56,7 +57,7 @@ class RadioController extends ChangeNotifier {
       final left = (_sleepRemaining ?? Duration.zero) - const Duration(seconds: 1);
       if (left <= Duration.zero) {
         cancelSleepTimer();
-        pause();
+        _stopFully();
       } else {
         _sleepRemaining = left;
         notifyListeners();
@@ -156,6 +157,15 @@ class RadioController extends ChangeNotifier {
   }
 
   Future<void> pause() async {
+    _wantPlaying = false;
+    _retryTimer?.cancel();
+    // pause (not stop) keeps the media session and its notification alive.
+    await _player.pause();
+    _set(RadioStatus.paused);
+  }
+
+  /// Used by the sleep timer: end playback and remove the notification.
+  Future<void> _stopFully() async {
     _wantPlaying = false;
     _retryTimer?.cancel();
     await _player.stop();
