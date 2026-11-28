@@ -36,6 +36,19 @@ class FakeRadio extends ChangeNotifier implements RadioController {
     st = isPlaying ? RadioStatus.paused : RadioStatus.playing;
     notifyListeners();
   }
+  Duration? sleep;
+  @override
+  Duration? get sleepRemaining => sleep;
+  @override
+  void startSleepTimer(Duration d) {
+    sleep = d;
+    notifyListeners();
+  }
+  @override
+  void cancelSleepTimer() {
+    sleep = null;
+    notifyListeners();
+  }
   @override
   Future<void> play() async {}
   @override
@@ -78,6 +91,17 @@ void main() {
     c.notifyListeners();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.textContaining('جاري إعادة المحاولة'), findsOneWidget);
+    // Sleep timer sheet.
+    await tester.tap(find.bySemanticsLabel('مؤقت الإيقاف'));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('٣٠ دقيقة'), findsOneWidget);
+    await tester.tap(find.text('٣٠ دقيقة'));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(c.sleep, const Duration(minutes: 30));
+    expect(find.textContaining('سيتوقف بعد'), findsOneWidget);
+    await expectLater(find.byType(RadioScreen), matchesGoldenFile('radio_timer.png'));
     await tester.pumpWidget(const SizedBox());
   });
 }
