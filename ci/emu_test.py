@@ -133,6 +133,18 @@ checks.append(('after switching back to Cairo: notification', notif_info()))
 tap('القرّاء', exact=True)
 time.sleep(3)
 shot('05_reciters_home.png')
+tap('حقوق الصور')
+time.sleep(2)
+shot('05b_photo_credits.png')
+adb('shell', 'input', 'keyevent', '4')
+time.sleep(2)
+tap('السعودية', exact=False)
+time.sleep(2)
+shot('05c_reciters_saudi.png')
+checks.append(('reciters: saudi tab labels', [n[0] for n in nodes(ui()) if n[0].startswith('القارئ') or n[0].startswith('تشغيل')][:12]))
+tap('مصر', exact=False)
+time.sleep(2)
+checks.append(('reciters: egypt tab labels', [n[0] for n in nodes(ui()) if n[0].startswith('القارئ')][:12]))
 tap('القارئ عبدالباسط عبدالصمد')
 time.sleep(3)
 shot('06_reciter_page.png')
@@ -194,7 +206,7 @@ time.sleep(2)
 checks.append(('prayer: app process after HOME + kill (empty = closed)', [adb('shell', 'pidof', PKG).strip() or 'closed']))
 time.sleep(18)
 nt = adb('shell', 'dumpsys', 'notification', '--noredact')
-hit = [l.strip()[:200] for l in nt.splitlines() if 'تجربة التنبيه' in l or 'wastaqim_prayer_v1' in l]
+hit = [l.strip()[:200] for l in nt.splitlines() if 'هكذا يصلك تنبيه الصلاة' in l or 'tickerText' in l and 'تجربة' in l]
 checks.append(('prayer: test alert posted while app closed', hit[:4] or ['NOT FOUND']))
 adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
 shot('13_shade_prayer_alert.png')
@@ -211,7 +223,9 @@ sys.path.insert(0, '.')
 urls = []
 data = open('lib/reciters/data.dart', encoding='utf-8').read()
 for m in re.finditer(r"ReciterData\('([^']+)', '([^']+)', '(\w+)', '([^']+)'", data):
-    urls.append((m.group(2), m.group(4) + '001.mp3'))
+    urls.append((m.group(2) + ' 001', m.group(4) + '001.mp3'))
+    if 'refaat' not in m.group(1):
+        urls.append((m.group(2) + ' 114', m.group(4) + '114.mp3'))
 urlres = []
 for name, u in urls:
     try:
