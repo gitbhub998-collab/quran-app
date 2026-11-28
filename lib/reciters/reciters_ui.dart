@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
+
 import '../radio/radio_screen.dart' show kTestSleepSeconds;
 
 import '../theme.dart';
@@ -82,11 +83,19 @@ class ReciterAvatar extends StatelessWidget {
       ),
       child: ClipOval(
         child: photo != null
-            ? Image.asset('assets/reciters/$photo.jpg', fit: BoxFit.cover, gaplessPlayback: true)
+            ? Image.asset(
+                'assets/reciters/$photo.jpg',
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
+              )
             : Container(
                 color: AppColors.emeraldMid,
                 alignment: Alignment.center,
-                child: Icon(Icons.person_rounded, color: AppColors.gold, size: size * 0.55),
+                child: Icon(
+                  Icons.person_rounded,
+                  color: AppColors.gold,
+                  size: size * 0.55,
+                ),
               ),
       ),
     );
@@ -126,7 +135,12 @@ class ArchAvatar extends StatelessWidget {
           colors: [Color(0xFF14785C), Color(0xFF07382B)],
         ),
         boxShadow: glow
-            ? [BoxShadow(color: AppColors.gold.withValues(alpha: 0.35), blurRadius: 24)]
+            ? [
+                BoxShadow(
+                  color: AppColors.gold.withValues(alpha: 0.35),
+                  blurRadius: 24,
+                ),
+              ]
             : null,
       ),
       child: ClipRRect(
@@ -135,8 +149,19 @@ class ArchAvatar extends StatelessWidget {
           bottom: const Radius.circular(11),
         ),
         child: photo != null
-            ? Image.asset('assets/reciters/$photo.jpg', fit: BoxFit.cover, width: width, height: height)
-            : Center(child: Icon(Icons.person_rounded, color: AppColors.gold, size: width * 0.55)),
+            ? Image.asset(
+                'assets/reciters/$photo.jpg',
+                fit: BoxFit.cover,
+                width: width,
+                height: height,
+              )
+            : Center(
+                child: Icon(
+                  Icons.person_rounded,
+                  color: AppColors.gold,
+                  size: width * 0.55,
+                ),
+              ),
       ),
     );
   }
@@ -213,7 +238,13 @@ class _RecitersHomeState extends State<RecitersHome> {
 
   List<ReciterData> get _list => _query.trim().isEmpty
       ? _all
-      : _all.where((r) => fullNameOf(r).contains(_query.trim()) || r.name.contains(_query.trim())).toList();
+      : _all
+            .where(
+              (r) =>
+                  fullNameOf(r).contains(_query.trim()) ||
+                  r.name.contains(_query.trim()),
+            )
+            .toList();
 
   void _open(ReciterData r) {
     Navigator.of(context)
@@ -235,13 +266,22 @@ class _RecitersHomeState extends State<RecitersHome> {
             Row(
               children: [
                 const Expanded(
-                  child: Text('القرّاء',
-                      style: TextStyle(
-                          color: AppColors.gold, fontSize: 34, fontWeight: FontWeight.w800, height: 1.2)),
+                  child: Text(
+                    'القرّاء',
+                    style: TextStyle(
+                      color: AppColors.gold,
+                      fontSize: 34,
+                      fontWeight: FontWeight.w800,
+                      height: 1.2,
+                    ),
+                  ),
                 ),
                 _circleButton(Icons.info_outline_rounded, 'حقوق الصور', () {
                   Navigator.of(context).push(
-                      MaterialPageRoute<void>(builder: (_) => const PhotoCreditsPage()));
+                    MaterialPageRoute<void>(
+                      builder: (_) => const PhotoCreditsPage(),
+                    ),
+                  );
                 }),
                 const SizedBox(width: 10),
                 _circleButton(Icons.search_rounded, 'بحث عن قارئ', () {
@@ -265,7 +305,9 @@ class _RecitersHomeState extends State<RecitersHome> {
                   fillColor: Colors.black.withValues(alpha: 0.25),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(24),
-                    borderSide: BorderSide(color: AppColors.goldDeep.withValues(alpha: 0.5)),
+                    borderSide: BorderSide(
+                      color: AppColors.goldDeep.withValues(alpha: 0.5),
+                    ),
                   ),
                 ),
               ),
@@ -276,7 +318,9 @@ class _RecitersHomeState extends State<RecitersHome> {
               decoration: BoxDecoration(
                 color: Colors.black.withValues(alpha: 0.25),
                 borderRadius: BorderRadius.circular(30),
-                border: Border.all(color: AppColors.goldDeep.withValues(alpha: 0.5)),
+                border: Border.all(
+                  color: AppColors.goldDeep.withValues(alpha: 0.5),
+                ),
               ),
               child: Row(
                 children: [
@@ -288,14 +332,24 @@ class _RecitersHomeState extends State<RecitersHome> {
             const SizedBox(height: 18),
             _featured(featured),
             const SizedBox(height: 20),
-            const Text('كل القرّاء',
-                style: TextStyle(color: AppColors.gold, fontSize: 17, fontWeight: FontWeight.w800)),
+            const Text(
+              'كل القرّاء',
+              style: TextStyle(
+                color: AppColors.gold,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
             const SizedBox(height: 10),
             if (list.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(20),
                 child: Center(
-                    child: Text('لا يوجد قارئ بهذا الاسم', style: TextStyle(color: AppColors.muted, fontSize: 16))),
+                  child: Text(
+                    'لا يوجد قارئ بهذا الاسم',
+                    style: TextStyle(color: AppColors.muted, fontSize: 16),
+                  ),
+                ),
               ),
             for (final r in list) _row(r),
           ],
@@ -318,7 +372,9 @@ class _RecitersHomeState extends State<RecitersHome> {
             color: Colors.black.withValues(alpha: 0.2),
             border: Border.all(color: AppColors.goldDeep),
           ),
-          child: ExcludeSemantics(child: Icon(icon, color: AppColors.gold, size: 24)),
+          child: ExcludeSemantics(
+            child: Icon(icon, color: AppColors.gold, size: 24),
+          ),
         ),
       ),
     );
@@ -341,7 +397,11 @@ class _RecitersHomeState extends State<RecitersHome> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
-              gradient: on ? const LinearGradient(colors: [AppColors.goldLight, AppColors.goldDeep]) : null,
+              gradient: on
+                  ? const LinearGradient(
+                      colors: [AppColors.goldLight, AppColors.goldDeep],
+                    )
+                  : null,
             ),
             child: ExcludeSemantics(
               child: Text(
@@ -394,13 +454,32 @@ class _RecitersHomeState extends State<RecitersHome> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('استمع الآن', style: TextStyle(color: AppColors.gold, fontSize: 15, fontWeight: FontWeight.w700)),
+                        const Text(
+                          'استمع الآن',
+                          style: TextStyle(
+                            color: AppColors.gold,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                         const SizedBox(height: 4),
-                        Text(fullNameOf(r),
-                            style: const TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w800, height: 1.25)),
+                        Text(
+                          fullNameOf(r),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 23,
+                            fontWeight: FontWeight.w800,
+                            height: 1.25,
+                          ),
+                        ),
                         const SizedBox(height: 2),
-                        Text('${r.style == 'مرتل' ? 'المصحف المرتّل' : 'المصحف'} - ${arNum(count)} سورة',
-                            style: const TextStyle(color: AppColors.muted, fontSize: 14)),
+                        Text(
+                          '${r.style == 'مرتل' ? 'المصحف المرتّل' : 'المصحف'} - ${arNum(count)} سورة',
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 14,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -426,12 +505,21 @@ class _RecitersHomeState extends State<RecitersHome> {
           height: size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: filled ? const LinearGradient(colors: [AppColors.goldLight, AppColors.goldDeep]) : null,
-            border: filled ? null : Border.all(color: AppColors.gold, width: 1.8),
+            gradient: filled
+                ? const LinearGradient(
+                    colors: [AppColors.goldLight, AppColors.goldDeep],
+                  )
+                : null,
+            border: filled
+                ? null
+                : Border.all(color: AppColors.gold, width: 1.8),
           ),
           child: ExcludeSemantics(
-            child: Icon(Icons.play_arrow_rounded,
-                color: filled ? AppColors.emeraldDark : AppColors.gold, size: size * 0.55),
+            child: Icon(
+              Icons.play_arrow_rounded,
+              color: filled ? AppColors.emeraldDark : AppColors.gold,
+              size: size * 0.55,
+            ),
           ),
         ),
       ),
@@ -466,12 +554,23 @@ class _RecitersHomeState extends State<RecitersHome> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(r.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
-                            Text('${arNum(count)} ${count > 10 ? 'سورة' : 'سور'}',
-                                style: const TextStyle(color: AppColors.muted, fontSize: 14)),
+                            Text(
+                              r.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 19,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Text(
+                              '${arNum(count)} ${count > 10 ? 'سورة' : 'سور'}',
+                              style: const TextStyle(
+                                color: AppColors.muted,
+                                fontSize: 14,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -500,9 +599,18 @@ const List<(String, String)> kPhotoCredits = [
   ('محمد رفعت', 'مشاع عام في مصر'),
   ('كامل يوسف البهتيمي', 'مشاع عام، مؤلف غير معروف'),
   ('أحمد عامر', 'المشاع الإبداعي، نسب المصنف ٤٫٠، مؤلف غير معروف'),
-  ('أحمد نعينع', 'المشاع الإبداعي، نسب المصنف والترخيص بالمثل ٤٫٠، رفعها صاحب الحساب على كومنز'),
-  ('علي جابر', 'المشاع الإبداعي، نسب المصنف والترخيص بالمثل ٣٫٠، مؤلف غير معروف'),
-  ('السديس', 'ترخيص الحكومة الهندية للبيانات المفتوحة، مكتب رئيس الوزراء الهندي'),
+  (
+    'أحمد نعينع',
+    'المشاع الإبداعي، نسب المصنف والترخيص بالمثل ٤٫٠، رفعها صاحب الحساب على كومنز',
+  ),
+  (
+    'علي جابر',
+    'المشاع الإبداعي، نسب المصنف والترخيص بالمثل ٣٫٠، مؤلف غير معروف',
+  ),
+  (
+    'السديس',
+    'ترخيص الحكومة الهندية للبيانات المفتوحة، مكتب رئيس الوزراء الهندي',
+  ),
   ('ماهر المعيقلي', 'إهداء للمشاع العام'),
 ];
 
@@ -532,20 +640,37 @@ class PhotoCreditsPage extends StatelessWidget {
                           border: Border.all(color: AppColors.goldDeep),
                         ),
                         child: const ExcludeSemantics(
-                            child: Icon(Icons.arrow_back_rounded, color: AppColors.gold, size: 24)),
+                          child: Icon(
+                            Icons.arrow_back_rounded,
+                            color: AppColors.gold,
+                            size: 24,
+                          ),
+                        ),
                       ),
                     ),
                   ),
                   const SizedBox(width: 14),
                   const Expanded(
-                    child: Text('حقوق الصور',
-                        style: TextStyle(color: AppColors.gold, fontSize: 28, fontWeight: FontWeight.w800)),
+                    child: Text(
+                      'حقوق الصور',
+                      style: TextStyle(
+                        color: AppColors.gold,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
                 ],
               ),
               const SizedBox(height: 14),
-              const Text('صور القرّاء من موقع ويكيميديا كومنز، وهي مرخّصة للاستخدام كما يلي.',
-                  style: TextStyle(color: AppColors.muted, fontSize: 15, height: 1.5)),
+              const Text(
+                'صور القرّاء من موقع ويكيميديا كومنز، وهي مرخّصة للاستخدام كما يلي.',
+                style: TextStyle(
+                  color: AppColors.muted,
+                  fontSize: 15,
+                  height: 1.5,
+                ),
+              ),
               const SizedBox(height: 12),
               for (final c in kPhotoCredits)
                 Container(
@@ -554,20 +679,42 @@ class PhotoCreditsPage extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.gold.withValues(alpha: 0.18)),
+                    border: Border.all(
+                      color: AppColors.gold.withValues(alpha: 0.18),
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(c.$1, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+                      Text(
+                        c.$1,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                       const SizedBox(height: 2),
-                      Text(c.$2, style: const TextStyle(color: AppColors.muted, fontSize: 14, height: 1.4)),
+                      Text(
+                        c.$2,
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 14,
+                          height: 1.4,
+                        ),
+                      ),
                     ],
                   ),
                 ),
               const SizedBox(height: 6),
-              const Text('محمد أيوب وزكي داغستاني: لا توجد صورة مرخّصة، لذلك لا تظهر لهما صورة.',
-                  style: TextStyle(color: AppColors.muted, fontSize: 14, height: 1.5)),
+              const Text(
+                'محمد أيوب وزكي داغستاني: لا توجد صورة مرخّصة، لذلك لا تظهر لهما صورة.',
+                style: TextStyle(
+                  color: AppColors.muted,
+                  fontSize: 14,
+                  height: 1.5,
+                ),
+              ),
             ],
           ),
         ),
@@ -1013,8 +1160,10 @@ class NowPlayingPage extends StatelessWidget {
               ),
               if (kTestSleepSeconds > 0)
                 ListTile(
-                  title: const Text('اختبار قصير',
-                      style: TextStyle(color: Colors.white, fontSize: 19)),
+                  title: const Text(
+                    'اختبار قصير',
+                    style: TextStyle(color: Colors.white, fontSize: 19),
+                  ),
                   onTap: () => Navigator.of(context).pop(-1),
                 ),
               for (final m in const [15, 30, 45, 60])
@@ -1042,9 +1191,11 @@ class NowPlayingPage extends StatelessWidget {
     if (choice == 0) {
       q.cancelSleep();
     } else {
-      q.startSleep(choice < 0
-          ? const Duration(seconds: kTestSleepSeconds)
-          : Duration(minutes: choice));
+      q.startSleep(
+        choice < 0
+            ? const Duration(seconds: kTestSleepSeconds)
+            : Duration(minutes: choice),
+      );
     }
   }
 
@@ -1421,35 +1572,44 @@ class NowPlayingPage extends StatelessWidget {
   }
 
   Widget _pill(IconData icon, String label, VoidCallback onTap) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          height: 46,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.25),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: AppColors.goldDeep.withValues(alpha: 0.7),
-            ),
-          ),
-          child: ExcludeSemantics(
-            child: Row(
-              children: [
-                Icon(icon, color: AppColors.gold, size: 20),
-                const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
+    return Flexible(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 3),
+        child: Semantics(
+          button: true,
+          label: label,
+          child: GestureDetector(
+            onTap: onTap,
+            child: Container(
+              height: 46,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.25),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: AppColors.goldDeep.withValues(alpha: 0.7),
+                ),
+              ),
+              child: ExcludeSemantics(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, color: AppColors.gold, size: 20),
+                      const SizedBox(width: 6),
+                      Text(
+                        label,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ),
