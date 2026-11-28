@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/prayer/prayer_ui.dart';
-import 'package:quran_app/prayer/settings.dart';
 import 'package:quran_app/theme.dart';
 
 void main() {
