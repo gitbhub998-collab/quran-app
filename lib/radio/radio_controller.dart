@@ -19,6 +19,8 @@ class RadioController extends ChangeNotifier {
   StreamSubscription<PlayerState>? _stateSub;
   StreamSubscription<PlayerException>? _errorSub;
   Timer? _retryTimer;
+  Timer? _sleepTicker;
+  Duration? _sleepRemaining;
 
   int _index = 0;
   int _attempt = 0;
@@ -34,6 +36,33 @@ class RadioController extends ChangeNotifier {
   RadioStatus get status => _status;
   double get volume => _volume;
   bool get isPlaying => _status == RadioStatus.playing;
+
+  /// Time left before the sleep timer stops playback, or null when no timer runs.
+  Duration? get sleepRemaining => _sleepRemaining;
+
+  /// Stops playback after [d]. Replaces any timer that is already running.
+  void startSleepTimer(Duration d) {
+    _sleepTicker?.cancel();
+    _sleepRemaining = d;
+    notifyListeners();
+    _sleepTicker = Timer.periodic(const Duration(seconds: 1), (t) {
+      final left = (_sleepRemaining ?? Duration.zero) - const Duration(seconds: 1);
+      if (left <= Duration.zero) {
+        cancelSleepTimer();
+        pause();
+      } else {
+        _sleepRemaining = left;
+        notifyListeners();
+      }
+    });
+  }
+
+  void cancelSleepTimer() {
+    _sleepTicker?.cancel();
+    _sleepTicker = null;
+    _sleepRemaining = null;
+    if (!_disposed) notifyListeners();
+  }
 
   /// True when the user asked for playback (even while loading or retrying).
   bool get wantsPlaying => _wantPlaying;
@@ -150,6 +179,7 @@ class RadioController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _retryTimer?.cancel();
+    _sleepTicker?.cancel();
     _stateSub?.cancel();
     _errorSub?.cancel();
     _player.dispose();
