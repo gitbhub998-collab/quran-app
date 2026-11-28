@@ -26,6 +26,7 @@ class RadioController extends ChangeNotifier {
   int _attempt = 0;
   bool _wantPlaying = false;
   bool _disposed = false;
+  bool _ownsPlayer = false;
   RadioStatus _status = RadioStatus.idle;
   double _volume = 1.0;
 
@@ -37,6 +38,21 @@ class RadioController extends ChangeNotifier {
   static Uri? artUri;
 
   static const int _maxAttempts = 8;
+
+  /// The one audio player of the app. The Quran reciters share it so there is a
+  /// single media session and notification.
+  AudioPlayer get player => _player;
+
+  /// Called when the radio starts, so another audio source can step aside.
+  static void Function()? onStart;
+
+  /// Another source is taking the player: forget that the radio wants to play.
+  void release() {
+    _ownsPlayer = false;
+    _wantPlaying = false;
+    _retryTimer?.cancel();
+    _set(RadioStatus.paused);
+  }
 
   Station get station => kStations[_index];
   int get stationIndex => _index;
@@ -110,6 +126,7 @@ class RadioController extends ChangeNotifier {
 
   Future<void> _load() async {
     final st = station;
+    _ownsPlayer = true;
     _set(RadioStatus.loading);
     try {
       await _player.setAudioSource(
@@ -125,8 +142,12 @@ class RadioController extends ChangeNotifier {
       );
       if (_wantPlaying) {
         unawaited(_player.play());
+      } else {
+        // Loaded only to keep the notification in step with the chosen station.
+        _set(RadioStatus.paused);
       }
     } catch (_) {
+      if (!_wantPlaying) _set(RadioStatus.paused);
       _scheduleRetry();
     }
   }
@@ -149,6 +170,7 @@ class RadioController extends ChangeNotifier {
   }
 
   Future<void> play() async {
+    onStart?.call();
     _wantPlaying = true;
     _attempt = 0;
     _retryTimer?.cancel();
@@ -181,6 +203,9 @@ class RadioController extends ChangeNotifier {
     notifyListeners();
     if (wasWanting) {
       await play();
+    } else if (_ownsPlayer) {
+      // Paused with a notification showing: switch its title and artwork too.
+      await _load();
     }
   }
 
