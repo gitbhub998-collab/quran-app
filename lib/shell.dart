@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'prayer/prayer_ui.dart';
 import 'radio/radio_screen.dart';
 import 'reciters/quran_controller.dart';
 import 'reciters/reciters_ui.dart';
@@ -24,7 +25,7 @@ class _AppShellState extends State<AppShell> {
           Expanded(
             child: IndexedStack(
               index: _tab,
-              children: const [RadioScreen(), RecitersHome()],
+              children: const [RadioScreen(), RecitersHome(), PrayerScreen()],
             ),
           ),
           Container(
@@ -42,6 +43,7 @@ class _AppShellState extends State<AppShell> {
                 children: [
                   _item(0, Icons.radio_rounded, 'الإذاعة'),
                   _item(1, Icons.record_voice_over_rounded, 'القرّاء'),
+                  _item(2, Icons.mosque_rounded, 'الصلاة'),
                 ],
               ),
             ),
