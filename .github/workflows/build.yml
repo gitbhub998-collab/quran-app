@@ -1,7 +1,9 @@
-name: Build Android
+name: Build and test Android
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,14 +17,17 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Decode fonts and logo
+        run: |
+          mkdir -p assets/fonts assets/art
+          for f in fonts_b64/*.b64; do n=$(basename "$f" .gz.b64); base64 -d "$f" | gunzip > "assets/fonts/$n"; done
+          base64 -d art_b64/logo.jpg.b64 > assets/art/logo.jpg
       - name: Generate Android project and apply overlay
         run: |
           flutter create --platforms android --org com.belal --project-name quran_app .
           cp -r android_overlay/app android/
-      - name: Decode fonts
-        run: |
-          mkdir -p assets/fonts
-          for f in fonts_b64/*.b64; do n=$(basename "$f" .gz.b64); base64 -d "$f" | gunzip > "assets/fonts/$n"; done
+          pip install pillow
+          python3 tools/gen_icons.py
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
@@ -31,3 +36,30 @@ jobs:
         with:
           name: apk
           path: build/app/outputs/flutter-apk/*.apk
+      - name: Check built APK contains the notification icon
+        run: |
+          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/aapt2 dump resources build/app/outputs/flutter-apk/app-x86_64-release.apk | grep -E "ic_stat_radio|mipmap/ic_launcher" | tee icon-check.txt
+          grep -q "drawable/ic_stat_radio" icon-check.txt
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulator test (API 34)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash ci/emu_test.sh
+      - name: Summary
+        if: always()
+        run: |
+          cat icon-check.txt >> $GITHUB_STEP_SUMMARY || true
+          cat ci-out/summary.md >> $GITHUB_STEP_SUMMARY || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-evidence
+          path: ci-out/
