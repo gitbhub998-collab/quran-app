@@ -29,6 +29,13 @@ class RadioController extends ChangeNotifier {
   RadioStatus _status = RadioStatus.idle;
   double _volume = 1.0;
 
+  /// One controller for the whole process. It is never disposed, so playback
+  /// survives the screen or activity being closed or swiped away.
+  static final RadioController shared = RadioController();
+
+  /// file:// uri of the logo used as notification artwork (set at startup).
+  static Uri? artUri;
+
   static const int _maxAttempts = 8;
 
   Station get station => kStations[_index];
@@ -111,6 +118,7 @@ class RadioController extends ChangeNotifier {
             id: st.id,
             title: st.title.replaceAll('\n', ' '),
             artist: 'بث مباشر',
+            artUri: artUri,
           ),
         ),
       );
