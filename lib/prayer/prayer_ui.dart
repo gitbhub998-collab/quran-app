@@ -68,6 +68,15 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
   }
 
   Future<void> _start() async {
+    try {
+      await _startInner();
+    } catch (e) {
+      debugPrint('prayer start failed: $e');
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _startInner() async {
     await _s.load();
     await PrayerService.shared.init();
     _started = true;
