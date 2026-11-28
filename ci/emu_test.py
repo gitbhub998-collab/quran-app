@@ -55,7 +55,7 @@ def tap(label, exact=False, pick=0):
             log.append('tap OK: %s' % label)
             return True
         time.sleep(2)
-    log.append('tap MISSING: %s' % label)
+    log.append('tap MISSING: %s | seen: %s' % (label, ' ; '.join(sorted(set(n[0][:30] for n in nodes(ui())))[:40])))
     return False
 
 
@@ -101,7 +101,7 @@ shot('01_home.png')
 checks = []
 
 # ---- radio: play, then switch stations both ways
-tap('تشغيل', exact=True)
+tap('تشغيل')
 time.sleep(15)
 shot('02_radio_playing.png')
 m1 = meta()
@@ -142,7 +142,7 @@ checks.append(('reciters: Al-Baqara started: notification', notif_info()))
 tap('مشغّل القرآن')
 time.sleep(3)
 shot('08_now_playing.png')
-tap('السورة التالية', exact=True)
+tap('السورة التالية')
 time.sleep(8)
 q2 = meta()
 checks.append(('reciters: after next: media session', q2))
