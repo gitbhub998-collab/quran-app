@@ -124,7 +124,7 @@ const List<SurahInfo> kSurahs = [
 ];
 
 class ReciterData {
-  const ReciterData(this.id, this.name, this.country, this.server, this.style, this.surahs);
+  const ReciterData(this.id, this.name, this.country, this.server, this.style, this.surahs, [this.photo]);
   final String id;
   final String name;
   final String country;
@@ -132,18 +132,22 @@ class ReciterData {
   final String style;
   /// Surah numbers this recording has; empty means all 114.
   final List<int> surahs;
+
+  /// Photo file name in assets/reciters, null when there is no licensed photo.
+  final String? photo;
 }
 
 const List<ReciterData> kReciters = [
-  ReciterData('mahmoud-husary_r2', 'الحصري', 'eg', 'https://cdn.mp3quran.net/audio/mahmoud-husary/r2/', 'مجوّد', []),
-  ReciterData('abdulbasit-abdulsamad_r3', 'عبدالباسط عبدالصمد', 'eg', 'https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/', 'مرتل', []),
-  ReciterData('muhammad-minshawi_r4', 'المنشاوي', 'eg', 'https://cdn.mp3quran.net/audio/muhammad-minshawi/r4/', 'تسجيل ١٩٦٧م', [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,17,18,19,20,21,22,25,26,27,28,29,30,31,32,33,34,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]),
-  ReciterData('mustafa-ismail_r2', 'مصطفى إسماعيل', 'eg', 'https://cdn.mp3quran.net/audio/mustafa-ismail/r2/', 'مجوّد', []),
-  ReciterData('mahmoud-banna_r2', 'محمود البنا', 'eg', 'https://cdn.mp3quran.net/audio/mahmoud-banna/r2/', 'مجوّد', []),
-  ReciterData('muhammad-tablawi_r2', 'الطبلاوي', 'eg', 'https://cdn.mp3quran.net/audio/muhammad-tablawi/r2/', 'مجوّد', []),
-  ReciterData('muhammad-refaat_r1', 'محمد رفعت', 'eg', 'https://cdn.mp3quran.net/audio/muhammad-refaat/r1/', 'مرتل', [1,10,11,12,17,18,19,20,48,54,55,56,69,72,73,75,76,77,78,79,81,82,83,85,86,87,88,89,96,98,100]),
-  ReciterData('abdulrahman-sudais_r1', 'السديس', 'sa', 'https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/', 'مرتل', []),
-  ReciterData('saud-shuraim_r1', 'الشريم', 'sa', 'https://cdn.mp3quran.net/audio/saud-shuraim/r1/', 'مرتل', []),
-  ReciterData('maher-muaiqly_r3', 'ماهر المعيقلي', 'sa', 'https://cdn.mp3quran.net/audio/maher-muaiqly/r3/', 'مجوّد', []),
-  ReciterData('saad-ghamdi_r1', 'سعد الغامدي', 'sa', 'https://cdn.mp3quran.net/audio/saad-ghamdi/r1/', 'مرتل', []),
+  ReciterData('abdulbasit-abdulsamad_r3', 'عبدالباسط عبدالصمد', 'eg', 'https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/', 'مرتل', [], 'basit'),
+  ReciterData('mahmoud-husary_r2', 'الحصري', 'eg', 'https://cdn.mp3quran.net/audio/mahmoud-husary/r2/', 'مجوّد', [], 'husary'),
+  ReciterData('muhammad-minshawi_r4', 'المنشاوي', 'eg', 'https://cdn.mp3quran.net/audio/muhammad-minshawi/r4/', 'تسجيل ١٩٦٧م', [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,17,18,19,20,21,22,25,26,27,28,29,30,31,32,33,34,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114], 'minshawi'),
+  ReciterData('mustafa-ismail_r2', 'مصطفى إسماعيل', 'eg', 'https://cdn.mp3quran.net/audio/mustafa-ismail/r2/', 'مجوّد', [], 'ismail'),
+  ReciterData('muhammad-refaat_r1', 'محمد رفعت', 'eg', 'https://cdn.mp3quran.net/audio/muhammad-refaat/r1/', 'مرتل', [1,10,11,12,17,18,19,20,48,54,55,56,69,72,73,75,76,77,78,79,81,82,83,85,86,87,88,89,96,98,100], 'rifat'),
+  ReciterData('ahmad-amer_r1', 'أحمد عامر', 'eg', 'https://cdn.mp3quran.net/audio/ahmad-amer/r1/', 'مرتل', [], 'amer'),
+  ReciterData('ahmad-naina_r1', 'أحمد نعينع', 'eg', 'https://cdn.mp3quran.net/audio/ahmad-naina/r1/', 'مرتل', [], 'naina'),
+  ReciterData('ali-jaber_r1', 'علي جابر', 'sa', 'https://cdn.mp3quran.net/audio/ali-jaber/r1/', 'مرتل', [], 'jaber'),
+  ReciterData('muhammad-ayyub_r1', 'محمد أيوب', 'sa', 'https://cdn.mp3quran.net/audio/muhammad-ayyub/r1/', 'مرتل', []),
+  ReciterData('zaki-daghistani_r1', 'زكي داغستاني', 'sa', 'https://cdn.mp3quran.net/audio/zaki-daghistani/r1/', 'مرتل', []),
+  ReciterData('abdulrahman-sudais_r1', 'السديس', 'sa', 'https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/', 'مرتل', [], 'sudais'),
+  ReciterData('maher-muaiqly_r3', 'ماهر المعيقلي', 'sa', 'https://cdn.mp3quran.net/audio/maher-muaiqly/r3/', 'مجوّد', [], 'maher'),
 ];
