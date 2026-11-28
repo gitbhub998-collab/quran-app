@@ -1,0 +1,220 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+import 'calc.dart';
+import 'cities.dart';
+import 'settings.dart';
+
+const prayerNamesAr = {
+  Prayer.fajr: 'الفجر',
+  Prayer.sunrise: 'الشروق',
+  Prayer.dhuhr: 'الظهر',
+  Prayer.asr: 'العصر',
+  Prayer.maghrib: 'المغرب',
+  Prayer.isha: 'العشاء',
+};
+
+const _alertPrayers = [
+  Prayer.fajr,
+  Prayer.dhuhr,
+  Prayer.asr,
+  Prayer.maghrib,
+  Prayer.isha,
+];
+
+/// "2:44 م" in the phone's time zone.
+String clockText(DateTime utc) {
+  final t = utc.toLocal();
+  final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+  final m = t.minute.toString().padLeft(2, '0');
+  return '$h:$m ${t.hour < 12 ? 'ص' : 'م'}';
+}
+
+PrayerDay prayerDayFor(DateTime localDate, PrayerSettings s) {
+  return calculatePrayerTimes(
+    y: localDate.year,
+    m: localDate.month,
+    d: localDate.day,
+    lat: s.lat ?? 30.0444,
+    lon: s.lon ?? 31.2357,
+    method: s.method,
+    hanafi: s.hanafi,
+  );
+}
+
+class NextPrayer {
+  NextPrayer(this.prayer, this.time);
+  final Prayer prayer;
+  final DateTime time; // UTC
+}
+
+/// The first of Fajr, Dhuhr, Asr, Maghrib, Isha after [now].
+NextPrayer nextPrayerAfter(DateTime now, PrayerSettings s) {
+  final today = DateTime(now.year, now.month, now.day);
+  for (var i = 0; i < 3; i++) {
+    final day = prayerDayFor(today.add(Duration(days: i)), s);
+    for (final p in _alertPrayers) {
+      if (day[p].isAfter(now.toUtc())) return NextPrayer(p, day[p]);
+    }
+  }
+  final day = prayerDayFor(today.add(const Duration(days: 3)), s);
+  return NextPrayer(Prayer.fajr, day[Prayer.fajr]);
+}
+
+class PrayerService {
+  PrayerService._();
+  static final PrayerService shared = PrayerService._();
+
+  final FlutterLocalNotificationsPlugin _n = FlutterLocalNotificationsPlugin();
+  bool _ready = false;
+  static const _channelId = 'wastaqim_prayer_v1';
+  static const _days = 10;
+
+  Future<void> init() async {
+    if (_ready) return;
+    await _n.initialize(const InitializationSettings(
+      android: AndroidInitializationSettings('ic_stat_radio'),
+    ));
+    final a = _n.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    await a?.createNotificationChannel(const AndroidNotificationChannel(
+      _channelId,
+      'أوقات الصلاة',
+      description: 'تنبيه عند دخول وقت الصلاة وقبلها بعشر دقائق',
+      importance: Importance.max,
+      playSound: true,
+      sound: RawResourceAndroidNotificationSound('chime'),
+      enableVibration: true,
+    ));
+    _ready = true;
+  }
+
+  /// Asks for the notification permission (Android 13+). Returns whether allowed.
+  Future<bool> askNotificationPermission() async {
+    await init();
+    final a = _n.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    return await a?.requestNotificationsPermission() ?? true;
+  }
+
+  NotificationDetails get _details => const NotificationDetails(
+        android: AndroidNotificationDetails(
+          _channelId,
+          'أوقات الصلاة',
+          channelDescription: 'تنبيه عند دخول وقت الصلاة وقبلها بعشر دقائق',
+          importance: Importance.max,
+          priority: Priority.high,
+          icon: 'ic_stat_radio',
+          category: AndroidNotificationCategory.alarm,
+          playSound: true,
+          sound: RawResourceAndroidNotificationSound('chime'),
+          visibility: NotificationVisibility.public,
+        ),
+      );
+
+  /// Schedules the next ten days of alerts. Safe to call again any time: it
+  /// replaces everything it scheduled before.
+  Future<int> scheduleAll(PrayerSettings s) async {
+    await init();
+    await _n.cancelAll();
+    if (!s.hasPlace) return 0;
+    final a = _n.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    final exact = await a?.canScheduleExactNotifications() ?? false;
+    final mode = exact
+        ? AndroidScheduleMode.exactAllowWhileIdle
+        : AndroidScheduleMode.inexactAllowWhileIdle;
+    final now = DateTime.now().toUtc();
+    final today = DateTime.now();
+    var count = 0;
+    var id = 1000;
+    for (var d = 0; d < _days; d++) {
+      final day = prayerDayFor(DateTime(today.year, today.month, today.day + d), s);
+      for (final p in _alertPrayers) {
+        if (s.alertOn[p] != true) continue;
+        final t = day[p];
+        final name = prayerNamesAr[p]!;
+        if (t.isAfter(now)) {
+          await _zoned(id++, 'حان الآن وقت صلاة $name',
+              '$name ${clockText(t)}${s.placeName.isEmpty ? '' : ' - ${s.placeName}'}', t, mode);
+          count++;
+        }
+        final pre = t.subtract(const Duration(minutes: 10));
+        if (s.preAlert && pre.isAfter(now)) {
+          await _zoned(id++, 'بقي ١٠ دقائق على صلاة $name',
+              clockText(t), pre, mode);
+          count++;
+        }
+      }
+    }
+    return count;
+  }
+
+  Future<void> _zoned(int id, String title, String body, DateTime utc,
+      AndroidScheduleMode mode) {
+    return _n.zonedSchedule(
+      id,
+      title,
+      body,
+      tz.TZDateTime.from(utc, tz.UTC),
+      _details,
+      androidScheduleMode: mode,
+    );
+  }
+
+  /// A real alert through the same channel and scheduler, [seconds] from now.
+  Future<void> testAlert(PrayerSettings s, {int seconds = 10}) async {
+    await init();
+    final a = _n.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    final exact = await a?.canScheduleExactNotifications() ?? false;
+    await _zoned(
+      7,
+      'تجربة التنبيه',
+      'هكذا يصلك تنبيه الصلاة',
+      DateTime.now().toUtc().add(Duration(seconds: seconds)),
+      exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
+    );
+  }
+
+  /// Number of alerts waiting in the system.
+  Future<int> pendingCount() async => (await _n.pendingNotificationRequests()).length;
+
+  /// Current phone location. Throws a readable message when it cannot.
+  Future<Position> locate() async {
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      throw 'خدمة الموقع مغلقة في الهاتف';
+    }
+    var perm = await Geolocator.checkPermission();
+    if (perm == LocationPermission.denied) {
+      perm = await Geolocator.requestPermission();
+    }
+    if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+      throw 'لم يُسمح بالوصول إلى الموقع';
+    }
+    final last = await Geolocator.getLastKnownPosition();
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.low),
+      ).timeout(const Duration(seconds: 20));
+    } catch (e) {
+      if (last != null) return last;
+      debugPrint('locate failed: $e');
+      throw 'تعذّر تحديد الموقع، اختر مدينتك';
+    }
+  }
+
+  /// Puts the phone's location into the settings. Returns an error text or null.
+  Future<String?> useMyLocation(PrayerSettings s) async {
+    try {
+      final pos = await locate();
+      final (c, km) = nearestCity(pos.latitude, pos.longitude);
+      await s.setPlace(pos.latitude, pos.longitude, km <= 60 ? c.name : 'موقعك الحالي', gps: true);
+      return null;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+}
