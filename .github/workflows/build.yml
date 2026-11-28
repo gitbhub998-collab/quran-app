@@ -40,7 +40,7 @@ jobs:
       - name: Patch media plugin (no stop button, refresh title on every load)
         run: python3 tools/patch_plugins.py
       - run: flutter analyze --no-fatal-infos
-      - run: flutter test test/date_test.dart test/radio_test.dart test/reciters_test.dart test/prayer_test.dart
+      - run: flutter test test/date_test.dart test/radio_test.dart test/reciters_test.dart test/prayer_test.dart test/sheet_test.dart
       - run: flutter test test/golden_test.dart
         continue-on-error: true
       - run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols
