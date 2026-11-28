@@ -181,6 +181,70 @@ checks.append(('player -10s tapped: state', [st()]))
 tapxy(43, 519); time.sleep(8)
 checks.append(('player PREVIOUS tapped: state (title should change back)', [st()]))
 shot('09c_previous.png')
+# ---- the added Egyptian reciters: open each from the list and start a surah
+def back_to_tabs():
+    for _i in range(6):
+        if any(n[0] == 'القرّاء' for n in nodes(ui())):
+            return
+        adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
+def open_reciter(label, surah, key):
+    back_to_tabs()
+    tap('القرّاء', exact=True); time.sleep(3)
+    tap('مصر', exact=False); time.sleep(2)
+    found = False
+    for _k in range(6):
+        if any(n[0] == 'القارئ ' + label for n in nodes(ui())):
+            found = True
+            break
+        adb('shell', 'input', 'swipe', '160', '500', '160', '200', '300'); time.sleep(1)
+    shot('14_list_' + key + '.png')
+    checks.append(('reciter in Egypt list: ' + label, [str(found)]))
+    if not found:
+        return
+    tap('القارئ ' + label); time.sleep(3)
+    shot('14_page_' + key + '.png')
+    tap('سورة ' + surah, exact=True); time.sleep(12)
+    shot('14_playing_' + key + '.png')
+    checks.append(('reciter plays: ' + label + ' surah ' + surah, [st()]))
+open_reciter('كامل يوسف البهتيمي', 'الملك', 'behtimy')
+open_reciter('الشحات محمد أنور', 'الكهف', 'shahat')
+open_reciter('شعبان الصياد', 'مريم', 'sayyad')
+
+# ---- a user walking through the app: speed, sleep timer, share, radio buttons, prayer toggle
+tap('مشغّل القرآن'); time.sleep(3)
+shot('15_player_again.png')
+tapxy(160, 601); time.sleep(2)
+checks.append(('player SPEED pill tapped: state', [st()]))
+shot('15_speed.png')
+tapxy(260, 601); time.sleep(2)
+shot('15_sleep_timer_sheet.png')
+adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
+tapxy(60, 601); time.sleep(3)
+shot('15_share_sheet.png')
+adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
+tapxy(275, 57); time.sleep(2)
+shot('15_player_closed.png')
+back_to_tabs()
+tap('الإذاعة', exact=True); time.sleep(3)
+shot('16_radio_tab.png')
+tapxy(53, 483); time.sleep(2)
+shot('16_radio_alarm_button.png')
+adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
+tapxy(240, 483); time.sleep(3)
+shot('16_radio_share_button.png')
+adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
+back_to_tabs()
+tap('القرّاء', exact=True); time.sleep(3)
+tap('بحث'); time.sleep(2)
+shot('16_reciters_search.png')
+back_to_tabs()
+tap('الصلاة', exact=True); time.sleep(4)
+shot('17_prayer_before_toggle.png')
+tap('تنبيه الفجر'); time.sleep(2)
+shot('17_prayer_toggle_fajr.png')
+checks.append(('prayer Fajr bell labels after tap', [n[0] for n in nodes(ui()) if n[0].startswith('تنبيه')][:6]))
+tap('تنبيه الفجر'); time.sleep(2)
+checks.append(('prayer Fajr bell labels after second tap', [n[0] for n in nodes(ui()) if n[0].startswith('تنبيه')][:6]))
 adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
 shot('10_shade_quran.png')
 adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
@@ -241,10 +305,16 @@ save('logcat.txt', logcat)
 sys.path.insert(0, '.')
 urls = []
 data = open('lib/reciters/data.dart', encoding='utf-8').read()
-for m in re.finditer(r"ReciterData\('([^']+)', '([^']+)', '(\w+)', '([^']+)'", data):
-    urls.append((m.group(2) + ' 001', m.group(4) + '001.mp3'))
-    if 'refaat' not in m.group(1):
-        urls.append((m.group(2) + ' 114', m.group(4) + '114.mp3'))
+for m in re.finditer(r"ReciterData\('([^']+)', '([^']+)', '(\w+)', '([^']+)', '[^']*', \[([^\]]*)\]", data):
+    nums = [int(x) for x in m.group(5).split(',') if x.strip()] or list(range(1, 115))
+    first, last = nums[0], nums[-1]
+    urls.append((m.group(2) + ' %03d' % first, m.group(4) + '%03d.mp3' % first))
+    if 'refaat' not in m.group(1) and last != first:
+        urls.append((m.group(2) + ' %03d' % last, m.group(4) + '%03d.mp3' % last))
+bm = [x for x in re.findall(r"https://archive\.org/download/20240303_20240303_2247/[^']+", data)]
+if bm:
+    urls.append(('البهتيمي first file', bm[0]))
+    urls.append(('البهتيمي last file', bm[-1]))
 urlres = []
 for name, u in urls:
     try:
