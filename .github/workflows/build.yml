@@ -30,8 +30,10 @@ jobs:
           pip install pillow
           python3 tools/gen_icons.py
       - run: flutter pub get
+      - name: Patch media plugin (no stop button, refresh title on every load)
+        run: python3 tools/patch_plugins.py
       - run: flutter analyze --no-fatal-infos
-      - run: flutter test test/date_test.dart test/radio_test.dart
+      - run: flutter test test/date_test.dart test/radio_test.dart test/reciters_test.dart
       - run: flutter test test/golden_test.dart
         continue-on-error: true
       - run: flutter build apk --release --split-per-abi
@@ -63,7 +65,7 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: bash ci/emu_test.sh
+          script: python3 ci/emu_test.py
       - name: Summary
         if: always()
         run: |
