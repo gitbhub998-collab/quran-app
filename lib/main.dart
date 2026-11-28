@@ -44,12 +44,6 @@ class QuranApp extends StatelessWidget {
       title: 'واستقم',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
-      locale: const Locale('ar'),
-      supportedLocales: const [Locale('ar')],
-      localizationsDelegates: const [
-        DefaultMaterialLocalizations.delegate,
-        DefaultWidgetsLocalizations.delegate,
-      ],
       builder: (context, child) =>
           Directionality(textDirection: TextDirection.rtl, child: child!),
       home: const AppShell(),
