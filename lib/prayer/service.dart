@@ -1,3 +1,4 @@
+import 'dart:ui' show Color;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:geolocator/geolocator.dart';
@@ -99,7 +100,7 @@ class PrayerService {
     return await a?.requestNotificationsPermission() ?? true;
   }
 
-  NotificationDetails get _details => const NotificationDetails(
+  NotificationDetails _detailsFor(String body) => NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,
           'أوقات الصلاة',
@@ -111,6 +112,10 @@ class PrayerService {
           playSound: true,
           sound: RawResourceAndroidNotificationSound('chime'),
           visibility: NotificationVisibility.public,
+          color: const Color(0xFF0F6A50),
+          subText: 'واستقم',
+          ticker: 'واستقم',
+          styleInformation: BigTextStyleInformation(body, summaryText: 'واستقم'),
         ),
       );
 
@@ -159,7 +164,7 @@ class PrayerService {
       title,
       body,
       tz.TZDateTime.from(utc, tz.UTC),
-      _details,
+      _detailsFor(body),
       androidScheduleMode: mode,
     );
   }
