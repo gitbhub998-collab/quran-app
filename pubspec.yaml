@@ -70,6 +70,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/art/logo.jpg
+    - assets/reciters/
   fonts:
     - family: NotoSansArabic
       fonts:
