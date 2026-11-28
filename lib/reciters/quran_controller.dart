@@ -8,7 +8,7 @@ import '../radio/radio_controller.dart';
 import 'data.dart';
 
 String surahFileUrl(ReciterData r, int surah) =>
-    '${r.server}${surah.toString().padLeft(3, '0')}.mp3';
+    r.files[surah] ?? '${r.server}${surah.toString().padLeft(3, '0')}.mp3';
 
 /// The surahs a reciter has, in order.
 List<SurahInfo> surahsOf(ReciterData r) => r.surahs.isEmpty
