@@ -20,6 +20,7 @@ echo "screen $W x $H tap $X $Y" > $OUT/tap.txt
 adb shell uiautomator dump /sdcard/ui1.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui1.xml > $OUT/ui1.xml 2>/dev/null
 B=$(grep -o 'content-desc="تشغيل"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' $OUT/ui1.xml | grep -o 'bounds="[^"]*"' | head -1 | sed 's/\]\[/,/' | tr -dc '0-9,' )
 if [ -n "$B" ]; then IFS=, read x1 y1 x2 y2 <<< "$B"; X=$(((x1+x2)/2)); Y=$(((y1+y2)/2)); echo "play button found by label at $X,$Y" >> $OUT/tap.txt; else echo "play label NOT found in UI dump; using fallback" >> $OUT/tap.txt; fi
+adb shell "ping -c1 -W3 8.8.8.8; ping -c1 -W3 n0x.radiojar.com" > $OUT/net.txt 2>&1
 adb shell input tap $X $Y
 sleep 20
 adb exec-out screencap -p > $OUT/02_after_play.png
@@ -51,6 +52,13 @@ adb logcat -d > $OUT/logcat.txt 2>&1
   echo "### Foreground service"
   grep -n -iE "isForeground|foregroundServiceType|AudioService" $OUT/dumpsys_services.txt | head -20
   echo
+  echo "### Play state after tap"
+  if grep -q 'content-desc="إيقاف"' $OUT/ui2.xml; then echo "UI shows STOP label (app believes it is playing)"; else echo "UI does NOT show stop label (app is not playing)"; fi
+  echo "network: $(cat $OUT/net.txt | tr '\n' ' ')"
+  PID=$(adb shell pidof $PKG | tr -d '\r')
+  echo "app pid: $PID"
+  echo "### App process logcat (last 70 lines, errors/warnings/flutter/audio)"
+  grep -E " $PID +[0-9]+ [EWF] | flutter|AudioService|just_audio|Notification|Foreground" $OUT/logcat.txt | grep -v -E "Unexpected CPU|jdwp|max_map_count|nativeloader" | tail -70 | cut -c1-260
   echo "### Our media session"
   grep -n -B2 -A14 "package=$PKG" $OUT/dumpsys_media_session.txt | head -50
   echo "### Media session"
