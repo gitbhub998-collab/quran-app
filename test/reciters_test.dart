@@ -5,7 +5,7 @@ import 'package:quran_app/reciters/quran_controller.dart';
 void main() {
   test('reciters list matches the verified data', () {
     expect(kReciters.where((r) => r.country == 'eg').length, 7);
-    expect(kReciters.where((r) => r.country == 'sa').length, 4);
+    expect(kReciters.where((r) => r.country == 'sa').length, 5);
     expect(kSurahs.length, 114);
   });
 
