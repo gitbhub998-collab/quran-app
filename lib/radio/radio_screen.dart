@@ -1,7 +1,12 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'dart:async';
 
+import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../date_text.dart';
 import '../theme.dart';
 import 'radio_controller.dart';
 import 'stations.dart';
@@ -23,16 +28,115 @@ class RadioScreen extends StatefulWidget {
 }
 
 class _RadioScreenState extends State<RadioScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final RadioController _c = widget.controller ?? RadioController();
   late final AnimationController _anim = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1400),
   );
 
+  Timer? _dateTimer;
+  late String _date = widget.dateText ?? buildDateText(DateTime.now());
+  bool _askedNotifications = false;
+
+  void _refreshDate() {
+    _dateTimer?.cancel();
+    if (widget.dateText != null) return;
+    final now = DateTime.now();
+    final text = buildDateText(now);
+    if (text != _date && mounted) setState(() => _date = text);
+    final nextMidnight = DateTime(now.year, now.month, now.day + 1);
+    _dateTimer = Timer(nextMidnight.difference(now) + const Duration(seconds: 2), _refreshDate);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshDate();
+  }
+
+  Future<void> _togglePlay() async {
+    if (!_askedNotifications) {
+      _askedNotifications = true;
+      try {
+        // Android 13+ needs this for the lock screen / notification controls.
+        await Permission.notification.request();
+      } catch (_) {}
+    }
+    await _c.toggle();
+  }
+
+  void _share() {
+    final name = _c.station.title.replaceAll('\n', ' ');
+    SharePlus.instance.share(ShareParams(
+      text: 'أستمع الآن إلى $name بث مباشر على تطبيق القرآن',
+    ));
+  }
+
+  Future<void> _openTimer() async {
+    final remaining = _c.sleepRemaining;
+    final choice = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: AppColors.emeraldMid,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('إيقاف تلقائي بعد',
+                    style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.gold)),
+                const SizedBox(height: 14),
+                for (final m in const [15, 30, 60])
+                  _sheetButton(ctx, '${toArabicDigits(m)} دقيقة', m),
+                if (remaining != null) _sheetButton(ctx, 'إلغاء المؤقت', 0),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (choice == null) return;
+    if (choice == 0) {
+      _c.cancelSleepTimer();
+    } else {
+      _c.startSleepTimer(Duration(minutes: choice));
+    }
+  }
+
+  Widget _sheetButton(BuildContext ctx, String label, int value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: GestureDetector(
+        onTap: () => Navigator.of(ctx).pop(value),
+        child: Container(
+          height: 60,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            color: Colors.white.withValues(alpha: 0.08),
+            border: Border.all(color: AppColors.gold.withValues(alpha: 0.4)),
+          ),
+          child: Text(label,
+              style: const TextStyle(
+                  fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white)),
+        ),
+      ),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refreshDate();
     _c.addListener(_onChange);
     if (_c.isPlaying || _c.status == RadioStatus.loading) _anim.repeat();
   }
@@ -48,6 +152,8 @@ class _RadioScreenState extends State<RadioScreen>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _dateTimer?.cancel();
     _c.removeListener(_onChange);
     _anim.dispose();
     if (widget.controller == null) _c.dispose();
@@ -100,7 +206,7 @@ class _RadioScreenState extends State<RadioScreen>
                       const SizedBox(height: 12),
                       _header(),
                       const SizedBox(height: 10),
-                      if (widget.dateText != null) _dateLine(),
+                      _dateLine(),
                       const SizedBox(height: 16),
                       _hero(st),
                       const SizedBox(height: 18),
@@ -123,7 +229,7 @@ class _RadioScreenState extends State<RadioScreen>
 
   Widget _dateLine() {
     return Text(
-      widget.dateText!,
+      _date,
       textAlign: TextAlign.center,
       style: const TextStyle(
           fontSize: 19, height: 1.4, fontWeight: FontWeight.w600, color: AppColors.muted),
@@ -311,13 +417,13 @@ class _RadioScreenState extends State<RadioScreen>
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        _smallButton(Icons.share_rounded, 'مشاركة', widget.onShare ?? () {}),
+        _smallButton(Icons.share_rounded, 'مشاركة', widget.onShare ?? _share),
         const SizedBox(width: 30),
         Semantics(
           button: true,
           label: _c.wantsPlaying ? 'إيقاف' : 'تشغيل',
           child: GestureDetector(
-            onTap: _c.toggle,
+            onTap: _togglePlay,
             child: Container(
               width: 120,
               height: 120,
@@ -351,7 +457,7 @@ class _RadioScreenState extends State<RadioScreen>
         ),
         const SizedBox(width: 30),
         _smallButton(Icons.notifications_active_rounded, 'مؤقت الإيقاف',
-            widget.onTimer ?? () {}),
+            widget.onTimer ?? _openTimer),
       ],
     );
   }
@@ -385,8 +491,13 @@ class _RadioScreenState extends State<RadioScreen>
   Widget _statusLine() {
     final warn = _c.status == RadioStatus.retrying ||
         _c.status == RadioStatus.offline;
+    final left = _c.sleepRemaining;
+    final timerText = left == null
+        ? ''
+        : '\nسيتوقف بعد ${toArabicDigits(left.inMinutes.remainder(60).toString().padLeft(2, '0'))}:'
+            '${toArabicDigits(left.inSeconds.remainder(60).toString().padLeft(2, '0'))}';
     return Text(
-      _statusText,
+      _statusText + timerText,
       textAlign: TextAlign.center,
       style: TextStyle(
         fontSize: 19,
