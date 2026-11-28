@@ -113,7 +113,6 @@ class PrayerService {
           sound: RawResourceAndroidNotificationSound('chime'),
           visibility: NotificationVisibility.public,
           color: const Color(0xFF0F6A50),
-          subText: 'واستقم',
           ticker: 'واستقم',
           styleInformation: BigTextStyleInformation(body, summaryText: 'واستقم'),
         ),
