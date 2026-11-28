@@ -1,12 +1,19 @@
-"""Stores native libraries compressed inside the APK (smaller download, the system
-unpacks them at install). Applied after `flutter create` in CI and locally."""
+"""Gradle tweaks applied after `flutter create` in CI and locally:
+- native libraries stored compressed inside the APK (smaller download);
+- core library desugaring, which the scheduled-notification plugin needs."""
 import re, sys
 p = 'android/app/build.gradle.kts'
 s = open(p, encoding='utf-8').read()
-if 'useLegacyPackaging' in s:
-    print('already patched'); sys.exit(0)
-n = re.sub(r'(\nandroid \{\n)', r'\1    packaging {\n        jniLibs {\n            useLegacyPackaging = true\n        }\n    }\n', s, count=1)
+n = s
+if 'useLegacyPackaging' not in n:
+    n = re.sub(r'(\nandroid \{\n)', r'\1    packaging {\n        jniLibs {\n            useLegacyPackaging = true\n        }\n    }\n', n, count=1)
+if 'isCoreLibraryDesugaringEnabled' not in n:
+    n = n.replace('compileOptions {\n', 'compileOptions {\n        isCoreLibraryDesugaringEnabled = true\n', 1)
+if 'desugar_jdk_libs' not in n:
+    n += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
 if n == s:
-    sys.exit('android block not found in ' + p)
+    print('already patched'); sys.exit(0)
+if 'useLegacyPackaging' not in n or 'isCoreLibraryDesugaringEnabled' not in n:
+    sys.exit('gradle patch failed for ' + p)
 open(p, 'w', encoding='utf-8').write(n)
 print('patched', p)
