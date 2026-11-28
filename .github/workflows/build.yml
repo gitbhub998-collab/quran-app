@@ -25,6 +25,7 @@ jobs:
       - name: Generate Android project and apply overlay
         run: |
           flutter create --platforms android --org com.belal --project-name quran_app .
+          rm -f test/widget_test.dart
           cp -r android_overlay/app android/
           pip install pillow
           python3 tools/gen_icons.py
