@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
+import '../radio/radio_screen.dart' show kTestSleepSeconds;
 
 import '../theme.dart';
 import 'data.dart';
@@ -1010,6 +1011,12 @@ class NowPlayingPage extends StatelessWidget {
                   ),
                 ),
               ),
+              if (kTestSleepSeconds > 0)
+                ListTile(
+                  title: const Text('اختبار قصير',
+                      style: TextStyle(color: Colors.white, fontSize: 19)),
+                  onTap: () => Navigator.of(context).pop(-1),
+                ),
               for (final m in const [15, 30, 45, 60])
                 ListTile(
                   title: Text(
@@ -1035,7 +1042,9 @@ class NowPlayingPage extends StatelessWidget {
     if (choice == 0) {
       q.cancelSleep();
     } else {
-      q.startSleep(Duration(minutes: choice));
+      q.startSleep(choice < 0
+          ? const Duration(seconds: kTestSleepSeconds)
+          : Duration(minutes: choice));
     }
   }
 
