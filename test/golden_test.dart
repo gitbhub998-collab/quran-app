@@ -21,6 +21,8 @@ class FakeRadio extends ChangeNotifier implements RadioController {
   @override
   bool get isPlaying => st == RadioStatus.playing;
   @override
+  bool get isWanted => st == RadioStatus.playing;
+  @override
   bool get wantsPlaying => st == RadioStatus.playing || st == RadioStatus.loading;
   @override
   Future<void> selectStation(int i) async {
