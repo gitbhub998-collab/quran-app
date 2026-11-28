@@ -43,7 +43,7 @@ def nodes(xml):
     return out
 
 
-def tap(label, exact=False, pick=0):
+def tap(label, exact=False, pick=0, dx=0):
     """Taps the pick-th clickable node whose label contains (or equals) `label`."""
     for _ in range(4):
         xml = ui()
@@ -51,7 +51,7 @@ def tap(label, exact=False, pick=0):
         cc = [n for n in c if n[1]] or c
         if len(cc) > pick:
             d, _, x, y = cc[pick]
-            adb('shell', 'input', 'tap', str(x), str(y))
+            adb('shell', 'input', 'tap', str(x + dx), str(y))
             log.append('tap OK: %s' % label)
             return True
         time.sleep(2)
@@ -142,9 +142,12 @@ shot('07_reciter_playing.png')
 q1 = meta()
 checks.append(('reciters: Al-Baqara started: media session', q1))
 checks.append(('reciters: Al-Baqara started: notification', notif_info()))
-tap('مشغّل القرآن')
+tap('مشغّل القرآن', dx=-150)
 time.sleep(3)
 shot('08_now_playing.png')
+if not any('السورة التالية' in n[0] for n in nodes(ui())):
+    tap('مشغّل القرآن', dx=150)
+    time.sleep(3)
 tap('السورة التالية')
 time.sleep(8)
 q2 = meta()
@@ -156,6 +159,11 @@ adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
 checks.append(('radio session after reciters took over', meta()))
 
 # ---- prayer times (phone location set to Cairo on the emulator)
+for _i in range(5):
+    if any(n[0] == 'الصلاة' for n in nodes(ui())):
+        break
+    adb('shell', 'input', 'keyevent', '4')
+    time.sleep(2)
 tap('الصلاة', exact=True)
 time.sleep(20)
 shot('11_prayer.png')
