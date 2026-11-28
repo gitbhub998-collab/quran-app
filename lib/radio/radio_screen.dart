@@ -11,6 +11,9 @@ import '../theme.dart';
 import 'radio_controller.dart';
 import 'stations.dart';
 
+/// Set only by the CI test build so the sleep timer can be proven in seconds.
+const int kTestSleepSeconds = int.fromEnvironment('TEST_SLEEP_SECONDS');
+
 class RadioScreen extends StatefulWidget {
   const RadioScreen({super.key, this.controller, this.onShare, this.onTimer, this.dateText});
 
@@ -161,6 +164,7 @@ class _RadioScreenState extends State<RadioScreen>
                         fontWeight: FontWeight.w800,
                         color: AppColors.gold)),
                 const SizedBox(height: 14),
+                if (kTestSleepSeconds > 0) _sheetButton(ctx, 'اختبار قصير', -1),
                 for (final m in const [15, 30, 60])
                   _sheetButton(ctx, '${toArabicDigits(m)} دقيقة', m),
                 if (remaining != null) _sheetButton(ctx, 'إلغاء المؤقت', 0),
@@ -173,6 +177,8 @@ class _RadioScreenState extends State<RadioScreen>
     if (choice == null) return;
     if (choice == 0) {
       _c.cancelSleepTimer();
+    } else if (choice < 0) {
+      _c.startSleepTimer(const Duration(seconds: kTestSleepSeconds));
     } else {
       _c.startSleepTimer(Duration(minutes: choice));
     }
@@ -529,7 +535,7 @@ class _RadioScreenState extends State<RadioScreen>
           ),
         ),
         const SizedBox(width: 30),
-        _smallButton(Icons.notifications_active_rounded, 'مؤقت الإيقاف',
+        _smallButton(Icons.bedtime_rounded, 'مؤقت الإيقاف',
             widget.onTimer ?? _openTimer),
       ],
     );
