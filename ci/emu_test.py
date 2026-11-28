@@ -1,0 +1,189 @@
+"""Runs inside the CI emulator: drives the real release APK and records evidence in ci-out/."""
+import os, re, subprocess, sys, time, urllib.request
+import xml.etree.ElementTree as ET
+
+OUT = 'ci-out'
+PKG = 'com.belal.quran_app'
+os.makedirs(OUT, exist_ok=True)
+log = []
+
+
+def adb(*a, text=True, check=False):
+    r = subprocess.run(['adb', *a], capture_output=True, text=text)
+    return r.stdout if text else r.stdout
+
+
+def save(name, data):
+    with open(os.path.join(OUT, name), 'w', encoding='utf-8') as f:
+        f.write(data)
+
+
+def shot(name):
+    with open(os.path.join(OUT, name), 'wb') as f:
+        f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
+
+
+def ui():
+    adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml')
+    return adb('exec-out', 'cat', '/sdcard/ui.xml')
+
+
+def nodes(xml):
+    try:
+        root = ET.fromstring(xml)
+    except Exception:
+        return []
+    out = []
+    for n in root.iter('node'):
+        d = n.get('content-desc') or ''
+        m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', n.get('bounds') or '')
+        if d and m:
+            x1, y1, x2, y2 = map(int, m.groups())
+            out.append((d, n.get('clickable') == 'true', (x1 + x2) // 2, (y1 + y2) // 2))
+    return out
+
+
+def tap(label, exact=False, pick=0):
+    """Taps the pick-th clickable node whose label contains (or equals) `label`."""
+    for _ in range(4):
+        xml = ui()
+        c = [n for n in nodes(xml) if (n[0] == label if exact else label in n[0])]
+        cc = [n for n in c if n[1]] or c
+        if len(cc) > pick:
+            d, _, x, y = cc[pick]
+            adb('shell', 'input', 'tap', str(x), str(y))
+            log.append('tap OK: %s' % label)
+            return True
+        time.sleep(2)
+    log.append('tap MISSING: %s' % label)
+    return False
+
+
+def our_session():
+    t = adb('shell', 'dumpsys', 'media_session')
+    i = t.find('media-session %s/' % PKG)
+    if i < 0:
+        return ''
+    j = t.find('\n  ', i + 10)
+    # the session block ends at the next session header
+    m = re.search(r'\n\s*\S+ [\w.]+/\S+ \(userId=', t[i + 10:])
+    return t[i:i + 10 + (m.start() if m else 3000)]
+
+
+def meta():
+    s = our_session()
+    m = re.search(r'metadata:.*', s)
+    st = re.search(r'state=PlaybackState \{[^}]*\}', s)
+    return (m.group(0) if m else 'no metadata'), (st.group(0)[:140] if st else 'no state')
+
+
+def notif_info():
+    t = adb('shell', 'dumpsys', 'notification', '--noredact')
+    i = t.find('pkg=%s' % PKG)
+    if i < 0:
+        return 'NO notification record', ''
+    blk = t[i:i + 6000]
+    title = re.search(r'android\.title=([^\n]*)', blk)
+    actions = re.findall(r'\n\s+\[\d\]\s+(.*)', blk)
+    acts = re.search(r'actions=\{(.*?)\}', blk, re.S)
+    return 'FOUND', 'title=%s | actions=%s' % (title.group(1)[:80] if title else '?', (acts.group(1) if acts else '').replace('\n', ' ')[:300])
+
+
+adb('wait-for-device')
+save('sdk.txt', adb('shell', 'getprop', 'ro.build.version.sdk'))
+apk = 'build/app/outputs/flutter-apk/app-x86_64-release.apk'
+save('install.txt', subprocess.run(['adb', 'install', '-r', apk], capture_output=True, text=True).stdout)
+adb('shell', 'pm', 'grant', PKG, 'android.permission.POST_NOTIFICATIONS')
+adb('logcat', '-c')
+adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1')
+time.sleep(10)
+shot('01_home.png')
+checks = []
+
+# ---- radio: play, then switch stations both ways
+tap('تشغيل', exact=True)
+time.sleep(15)
+shot('02_radio_playing.png')
+m1 = meta()
+checks.append(('radio Cairo playing: media session', m1))
+checks.append(('radio Cairo playing: notification', notif_info()))
+adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
+shot('03_shade_cairo.png')
+adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
+
+tap('من السعودية')
+time.sleep(10)
+m2 = meta()
+checks.append(('after switching to Saudi: media session', m2))
+checks.append(('after switching to Saudi: notification', notif_info()))
+adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
+shot('04_shade_saudi.png')
+adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
+
+tap('من القاهرة')
+time.sleep(10)
+m3 = meta()
+checks.append(('after switching back to Cairo: media session', m3))
+checks.append(('after switching back to Cairo: notification', notif_info()))
+
+# ---- reciters
+tap('القرّاء', exact=True)
+time.sleep(3)
+shot('05_reciters_home.png')
+tap('القارئ عبدالباسط عبدالصمد')
+time.sleep(3)
+shot('06_reciter_page.png')
+tap('سورة البقرة', exact=True)
+time.sleep(12)
+shot('07_reciter_playing.png')
+q1 = meta()
+checks.append(('reciters: Al-Baqara started: media session', q1))
+checks.append(('reciters: Al-Baqara started: notification', notif_info()))
+tap('مشغّل القرآن')
+time.sleep(3)
+shot('08_now_playing.png')
+tap('السورة التالية', exact=True)
+time.sleep(8)
+q2 = meta()
+checks.append(('reciters: after next: media session', q2))
+shot('09_now_playing_next.png')
+adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
+shot('10_shade_quran.png')
+adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
+checks.append(('radio session after reciters took over', meta()))
+
+save('dumpsys_notification.txt', adb('shell', 'dumpsys', 'notification', '--noredact'))
+save('dumpsys_media_session.txt', adb('shell', 'dumpsys', 'media_session'))
+save('ui_last.xml', ui())
+logcat = adb('logcat', '-d')
+save('logcat.txt', logcat)
+
+# ---- audio URLs reachable from the runner
+sys.path.insert(0, '.')
+urls = []
+data = open('lib/reciters/data.dart', encoding='utf-8').read()
+for m in re.finditer(r"ReciterData\('([^']+)', '([^']+)', '(\w+)', '([^']+)'", data):
+    urls.append((m.group(2), m.group(4) + '001.mp3'))
+urlres = []
+for name, u in urls:
+    try:
+        req = urllib.request.Request(u, headers={'Range': 'bytes=0-1'})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            urlres.append('%s: HTTP %s %s' % (name, r.status, r.headers.get('Content-Type')))
+    except Exception as e:
+        urlres.append('%s: FAILED %s' % (name, e))
+
+with open(os.path.join(OUT, 'summary.md'), 'w', encoding='utf-8') as f:
+    f.write('## Emulator result (Android %s)\n' % open(os.path.join(OUT, 'sdk.txt')).read().strip())
+    f.write('install: %s\n\n' % open(os.path.join(OUT, 'install.txt')).read().strip().replace('\n', ' '))
+    f.write('### UI steps\n' + '\n'.join('- ' + l for l in log) + '\n\n')
+    f.write('### Checks\n')
+    for name, v in checks:
+        f.write('- %s: %s\n' % (name, ' || '.join(v)))
+    f.write('\n### Audio URLs (Surah 1, from the CI runner)\n' + '\n'.join('- ' + u for u in urlres) + '\n')
+    f.write('\n### App errors in logcat\n')
+    pid = adb('shell', 'pidof', PKG).strip()
+    for l in logcat.splitlines():
+        if (' %s ' % pid in l and re.search(r' [EF] |FATAL|Exception', l)) and 'max_map_count' not in l:
+            f.write(l[:220] + '\n')
+print(open(os.path.join(OUT, 'summary.md'), encoding='utf-8').read())
