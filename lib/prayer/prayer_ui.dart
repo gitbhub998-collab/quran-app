@@ -259,11 +259,12 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
             Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted, fontSize: 15)),
           ],
           const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 10,
+            runSpacing: 10,
             children: [
               _pill('استخدم موقعي', _busy ? null : _locate, filled: true),
-              const SizedBox(width: 10),
               _pill('اختر مدينة', () => _openSettings(pickCity: true)),
             ],
           ),
