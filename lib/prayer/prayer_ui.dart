@@ -104,7 +104,6 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
       _busy = false;
       _error = err;
     });
-    if (err != null && !_s.hasPlace) _openSettings(pickCity: true);
   }
 
   void _openSettings({bool pickCity = false}) {
