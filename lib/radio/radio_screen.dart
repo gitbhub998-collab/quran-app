@@ -55,14 +55,81 @@ class _RadioScreenState extends State<RadioScreen>
   }
 
   Future<void> _togglePlay() async {
-    if (!_askedNotifications) {
-      _askedNotifications = true;
-      try {
-        // Android 13+ needs this for the lock screen / notification controls.
-        await Permission.notification.request();
-      } catch (_) {}
+    // Starting playback: make sure the notification permission is handled first,
+    // because without it Android 13+ hides the player notification.
+    if (!_c.isWanted) {
+      await _ensureNotificationPermission();
     }
     await _c.toggle();
+  }
+
+  Future<void> _ensureNotificationPermission() async {
+    if (_askedNotifications) return;
+    try {
+      var status = await Permission.notification.status;
+      if (status.isGranted) return;
+      _askedNotifications = true;
+      if (!mounted) return;
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            backgroundColor: const Color(0xFF0B3D2E),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+              side: const BorderSide(color: Color(0xFFF2CF6B), width: 1.5),
+            ),
+            title: const Text('إظهار مشغّل الراديو',
+                style: TextStyle(color: Color(0xFFF2CF6B), fontWeight: FontWeight.w800, fontSize: 24)),
+            content: const Text(
+              'عشان يفضل الراديو شغّال في الخلفية ويظهر في الإشعارات وعلى شاشة القفل بأزرار التشغيل والإيقاف، لازم تسمح بالإشعارات.',
+              style: TextStyle(color: Colors.white, fontSize: 19, height: 1.5),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('لاحقًا', style: TextStyle(color: Colors.white70, fontSize: 18)),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('السماح', style: TextStyle(color: Color(0xFFF2CF6B), fontSize: 20, fontWeight: FontWeight.w800)),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (go != true) return;
+      status = await Permission.notification.request();
+      if (!status.isGranted && mounted) {
+        final open = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => Directionality(
+            textDirection: TextDirection.rtl,
+            child: AlertDialog(
+              backgroundColor: const Color(0xFF0B3D2E),
+              title: const Text('الإشعارات مغلقة',
+                  style: TextStyle(color: Color(0xFFF2CF6B), fontWeight: FontWeight.w800, fontSize: 24)),
+              content: const Text(
+                'من غير إذن الإشعارات مش هيظهر مشغّل الراديو. افتح إعدادات التطبيق وفعّل الإشعارات.',
+                style: TextStyle(color: Colors.white, fontSize: 19, height: 1.5),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('تخطي', style: TextStyle(color: Colors.white70, fontSize: 18)),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('فتح الإعدادات', style: TextStyle(color: Color(0xFFF2CF6B), fontSize: 20, fontWeight: FontWeight.w800)),
+                ),
+              ],
+            ),
+          ),
+        );
+        if (open == true) await openAppSettings();
+      }
+    } catch (_) {}
   }
 
   void _share() {
