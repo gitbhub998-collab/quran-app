@@ -45,7 +45,7 @@ class PrayerSettings extends ChangeNotifier {
     placeName = p.getString('pt_place') ?? '';
     fromGps = p.getBool('pt_gps') ?? false;
     methodId = p.getString('pt_method');
-    hanafi = p.getBool('pt_hanafi') ?? false;
+    hanafi = false; // Asr always follows the majority (Jumhur) calculation
     preAlert = p.getBool('pt_pre') ?? true;
     for (final k in alertOn.keys) {
       alertOn[k] = p.getBool('pt_alert_${k.name}') ?? true;
