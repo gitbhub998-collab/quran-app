@@ -577,9 +577,6 @@ class _SettingsSheetState extends State<_SettingsSheet> {
             onTap: () => _s.setMethod(null)),
         for (final m in kMethods)
           _tile(m.nameAr, selected: _s.methodId == m.id, onTap: () => _s.setMethod(m.id)),
-        _title('وقت العصر'),
-        _tile('العصر، الجمهور', sub: 'ظل الشيء مثله', selected: !_s.hanafi, onTap: () => _s.setHanafi(false)),
-        _tile('العصر، الحنفي', sub: 'ظل الشيء مثليه', selected: _s.hanafi, onTap: () => _s.setHanafi(true)),
         _title('التنبيهات'),
         _tile('تنبيه قبل الصلاة بعشر دقائق',
             selected: _s.preAlert, onTap: () => _s.setPreAlert(!_s.preAlert)),
