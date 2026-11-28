@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:quran_app/radio/radio_controller.dart';
 import 'package:quran_app/radio/radio_screen.dart';
 import 'package:quran_app/radio/stations.dart';
@@ -9,6 +10,10 @@ import 'package:quran_app/theme.dart';
 
 class FakeRadio extends ChangeNotifier implements RadioController {
   int idx = 0;
+  @override
+  AudioPlayer get player => throw UnimplementedError();
+  @override
+  void release() {}
   RadioStatus st = RadioStatus.playing;
   @override
   Station get station => kStations[idx];
