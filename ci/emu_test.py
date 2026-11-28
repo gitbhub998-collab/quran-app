@@ -142,12 +142,12 @@ shot('07_reciter_playing.png')
 q1 = meta()
 checks.append(('reciters: Al-Baqara started: media session', q1))
 checks.append(('reciters: Al-Baqara started: notification', notif_info()))
-tap('مشغّل القرآن', dx=-150)
-time.sleep(3)
-shot('08_now_playing.png')
-if not any('السورة التالية' in n[0] for n in nodes(ui())):
-    tap('مشغّل القرآن', dx=150)
+for _dx in (0, -200, 200, -330):
+    tap('مشغّل القرآن', dx=_dx)
     time.sleep(3)
+    shot('08_now_playing.png')
+    if any('السورة التالية' in n[0] for n in nodes(ui())):
+        break
 tap('السورة التالية')
 time.sleep(8)
 q2 = meta()
@@ -165,7 +165,15 @@ for _i in range(5):
     adb('shell', 'input', 'keyevent', '4')
     time.sleep(2)
 tap('الصلاة', exact=True)
-time.sleep(20)
+time.sleep(25)
+shot('11_prayer_nolocation.png')
+# The emulator has no GPS fix: the app asks for a city, so pick Cairo like a user would.
+if not any(n[0].startswith('الفجر') for n in nodes(ui())):
+    if not any(n[0] == 'القاهرة' for n in nodes(ui())):
+        tap('اختر مدينة')
+        time.sleep(2)
+    tap('القاهرة', exact=True)
+    time.sleep(6)
 shot('11_prayer.png')
 labels = [n[0] for n in nodes(ui())]
 prayer_labels = [l for l in labels if re.match(r'^(الفجر|الشروق|الظهر|العصر|المغرب|العشاء|الصلاة القادمة)', l)]
@@ -176,6 +184,7 @@ mine = [l.strip()[:170] for l in alarm.splitlines() if PKG in l]
 checks.append(('prayer: system alarms registered for the app (lines mentioning it)', ['count=%d' % len(mine)] + mine[:4]))
 tap('الموقع والإعدادات')
 time.sleep(2)
+shot('12a_settings_open.png')
 shot('12_prayer_settings.png')
 tap('تجربة التنبيه')
 time.sleep(1)
