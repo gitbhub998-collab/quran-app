@@ -29,7 +29,7 @@ class RadioScreen extends StatefulWidget {
 
 class _RadioScreenState extends State<RadioScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  late final RadioController _c = widget.controller ?? RadioController();
+  late final RadioController _c = widget.controller ?? RadioController.shared;
   late final AnimationController _anim = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1400),
@@ -156,7 +156,6 @@ class _RadioScreenState extends State<RadioScreen>
     _dateTimer?.cancel();
     _c.removeListener(_onChange);
     _anim.dispose();
-    if (widget.controller == null) _c.dispose();
     super.dispose();
   }
 
