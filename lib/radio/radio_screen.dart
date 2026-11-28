@@ -260,31 +260,38 @@ class _RadioScreenState extends State<RadioScreen>
           children: [
             const Positioned.fill(child: CustomPaint(painter: _PatternPainter())),
             SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: MediaQuery.of(context).size.height -
-                        MediaQuery.of(context).padding.vertical,
-                  ),
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 12),
-                      _header(),
-                      const SizedBox(height: 10),
-                      _dateLine(),
-                      const SizedBox(height: 16),
-                      _hero(st),
-                      const SizedBox(height: 18),
-                      _stationSwitch(),
-                      const SizedBox(height: 30),
-                      _controls(),
-                      const SizedBox(height: 14),
-                      _statusLine(),
-                      const SizedBox(height: 24),
-                    ],
-                  ),
-                ),
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  // Everything stays on screen: on a short screen the whole
+                  // page scales down a little instead of hiding the buttons.
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.topCenter,
+                      child: SizedBox(
+                        width: math.max(box.maxWidth - 40, 350.0),
+                        child: Column(
+                          children: [
+                            const SizedBox(height: 12),
+                            _header(),
+                            const SizedBox(height: 10),
+                            _dateLine(),
+                            const SizedBox(height: 16),
+                            _hero(st),
+                            const SizedBox(height: 18),
+                            _stationSwitch(),
+                            const SizedBox(height: 30),
+                            _controls(),
+                            const SizedBox(height: 14),
+                            _statusLine(),
+                            const SizedBox(height: 24),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
           ],
