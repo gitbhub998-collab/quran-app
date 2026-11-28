@@ -1,7 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
+import 'radio/radio_controller.dart';
 import 'radio/radio_screen.dart';
 import 'theme.dart';
 
@@ -11,7 +15,15 @@ Future<void> main() async {
     androidNotificationChannelId: 'com.belal.quran_app.audio',
     androidNotificationChannelName: 'تشغيل الإذاعة',
     androidNotificationOngoing: true,
+    androidNotificationIcon: 'drawable/ic_stat_radio',
   );
+  try {
+    final dir = await getApplicationSupportDirectory();
+    final f = File('${dir.path}/notification_logo.png');
+    final data = await rootBundle.load('assets/art/logo.png');
+    await f.writeAsBytes(data.buffer.asUint8List(), flush: true);
+    RadioController.artUri = Uri.file(f.path);
+  } catch (_) {}
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
@@ -27,7 +39,7 @@ class QuranApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'القرآن',
+      title: 'واستقم',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       locale: const Locale('ar'),
