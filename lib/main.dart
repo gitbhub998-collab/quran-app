@@ -20,7 +20,7 @@ Future<void> main() async {
   try {
     final dir = await getApplicationSupportDirectory();
     final f = File('${dir.path}/notification_logo.png');
-    final data = await rootBundle.load('assets/art/logo.png');
+    final data = await rootBundle.load('assets/art/logo.jpg');
     await f.writeAsBytes(data.buffer.asUint8List(), flush: true);
     RadioController.artUri = Uri.file(f.path);
   } catch (_) {}
