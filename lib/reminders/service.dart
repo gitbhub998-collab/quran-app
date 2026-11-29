@@ -114,7 +114,7 @@ class ReminderService {
         final pic = await _write(dir, name, () => CardRenderer.text(
             look: kLooks[r.photo], title: title, body: e.text, source: e.source));
         await NotificationHub.zoned(kRotationBase + (seq % 900), title, e.text, times[i],
-            NotificationHub.rotationDetails(pic, title, e.text, e.source));
+            NotificationHub.rotationDetails(pic, title, e.text, e.source, inline: i < 4));
         saved.add([seq, times[i].millisecondsSinceEpoch]);
       }
       await prefs.setInt('rm_next_seq', next);
@@ -176,7 +176,8 @@ class ReminderService {
           'وقت كوب ماء',
           'هدفك اليوم ${arDigits(goal)} أكواب',
           times[i],
-          NotificationHub.waterDetails(remind, 'وقت كوب ماء', 'هدفك اليوم ${arDigits(goal)} أكواب'),
+          NotificationHub.waterDetails(remind, 'وقت كوب ماء', 'هدفك اليوم ${arDigits(goal)} أكواب',
+              inline: i < 3),
           payload: remind,
         );
         saved.add([kWaterBase + i, times[i].millisecondsSinceEpoch]);
@@ -232,7 +233,7 @@ class ReminderService {
     final pic = await _write(dir, 'test_${kind}_$c.png', () => CardRenderer.text(
         look: kLooks[r.photo], title: title, body: e.text, source: e.source));
     await NotificationHub.zoned(kRotationBase + 990 + kind, title, e.text, when,
-        NotificationHub.rotationDetails(pic, title, e.text, e.source));
+        NotificationHub.rotationDetails(pic, title, e.text, e.source, inline: true));
     if (kTestBrokenPicture && kind == 0) {
       final n = (prefs.getInt('rm_test_verse_n') ?? 0) + 1;
       await prefs.setInt('rm_test_verse_n', n);
