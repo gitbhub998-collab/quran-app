@@ -71,7 +71,11 @@ flutter:
   assets:
     - assets/art/logo.jpg
     - assets/reciters/
+    - assets/cards/
   fonts:
+    - family: AmiriQuran
+      fonts:
+        - asset: assets/fonts/AmiriQuran.ttf
     - family: NotoSansArabic
       fonts:
         - asset: assets/fonts/NotoSansArabic-Regular.ttf
