@@ -485,15 +485,16 @@ try:
     tap('تراجع'); time.sleep(1)
     checks.append(('water in-app: after undo', [n[0] for n in nodes(ui()) if 'من' in n[0] and 'أكواب' in n[0]][:3]))
     shot('24_water_goal2.png')
-    for kind_label in ('جرّب آية', 'جرّب ذكر', 'جرّب دعاء'):
+    for _ti, kind_label in enumerate(('جرّب آية', 'جرّب ذكر', 'جرّب دعاء', 'جرّب آية')):
         swipe_up(); swipe_up()
         if tap(kind_label):
             time.sleep(10)
+            _sfx = '_picture_file_missing' if _ti == 3 else ''
             adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
-            shot('25_test_%s.png' % kind_label.split()[-1])
+            shot('25_test_%s%s.png' % (kind_label.split()[-1], _sfx))
             if tap_any('Expand', exact=False):
                 time.sleep(2)
-                shot('25b_expanded_%s.png' % kind_label.split()[-1])
+                shot('25b_expanded_%s%s.png' % (kind_label.split()[-1], _sfx))
             checks.append(('test button %s: posted' % kind_label, ['%s | %s | %s' % x for x in posted()][-3:]))
             adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
     # water notification with its two buttons
