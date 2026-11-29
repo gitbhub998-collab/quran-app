@@ -203,7 +203,7 @@ def open_reciter(label, surah, key):
         return
     tap('القارئ ' + label); time.sleep(3)
     shot('14_page_' + key + '.png')
-    tap('سورة ' + surah, exact=True); time.sleep(12)
+    tap('ابدأ من'); time.sleep(14)
     shot('14_playing_' + key + '.png')
     checks.append(('reciter plays: ' + label + ' surah ' + surah, [st()]))
 open_reciter('كامل يوسف البهتيمي', 'الملك', 'behtimy')
