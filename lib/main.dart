@@ -14,42 +14,20 @@ import 'reminders/service.dart';
 import 'shell.dart';
 import 'theme.dart';
 
-/// The picture the system shows behind the media controls: a plain emerald
-/// field with the logo in the middle, so the card stays tidy.
+/// The picture the system shows with the media controls: the plain square
+/// logo, nothing added, so the phone uses its own standard player layout.
 Future<Uint8List> buildMediaArt() async {
-  // Wide emerald field with the logo exactly in the middle: a square thumbnail
-  // (crop from the middle) shows the whole logo centred, and a wide card shows it neat.
-  const w = 1000.0, h = 625.0;
+  const w = 600.0, h = 600.0;
   final data = await rootBundle.load('assets/art/logo.jpg');
   final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
   final logo = (await codec.getNextFrame()).image;
   final rec = ui.PictureRecorder();
   final c = Canvas(rec, const Rect.fromLTWH(0, 0, w, h));
-  c.drawRect(
-    const Rect.fromLTWH(0, 0, w, h),
-    Paint()
-      ..shader = ui.Gradient.linear(const Offset(0, 0), const Offset(w, h), const [
-        Color(0xFF0A3D31),
-        Color(0xFF0F5A45),
-      ]),
-  );
-  const side = 400.0;
-  const dst = Rect.fromLTWH((w - side) / 2, (h - side) / 2, side, side);
-  c.save();
-  c.clipRRect(RRect.fromRectAndRadius(dst, const Radius.circular(72)));
   c.drawImageRect(
     logo,
     Rect.fromLTWH(0, 0, logo.width.toDouble(), logo.height.toDouble()),
-    dst,
+    const Rect.fromLTWH(0, 0, w, h),
     Paint()..filterQuality = FilterQuality.high,
-  );
-  c.restore();
-  c.drawRRect(
-    RRect.fromRectAndRadius(dst, const Radius.circular(72)),
-    Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5
-      ..color = const Color(0xFFE8C766),
   );
   final img = await rec.endRecording().toImage(w.toInt(), h.toInt());
   final png = await img.toByteData(format: ui.ImageByteFormat.png);
