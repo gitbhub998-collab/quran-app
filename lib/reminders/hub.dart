@@ -128,13 +128,22 @@ class NotificationHub {
 /// the app is closed (a separate isolate, so it only uses saved settings).
 @pragma('vm:entry-point')
 Future<void> onNotificationResponse(NotificationResponse r) async {
+  // ignore: avoid_print
+  print('wq_action start: ${r.actionId} ${r.notificationResponseType}');
   try {
     if (r.actionId == kActionDrink) {
-      await WaterActions.drink();
+      final n = await WaterActions.drink();
+      // ignore: avoid_print
+      print('wq_action drink ok: $n');
     } else if (r.actionId == kActionSnooze) {
       await WaterActions.snooze(r.payload);
+      // ignore: avoid_print
+      print('wq_action snooze ok');
     }
-  } catch (_) {}
+  } catch (e, st) {
+    // ignore: avoid_print
+    print('wq_action error: $e $st');
+  }
 }
 
 class WaterActions {
