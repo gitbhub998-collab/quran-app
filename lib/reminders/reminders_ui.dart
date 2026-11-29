@@ -10,6 +10,7 @@ import '../settings/user_reminders.dart' show time12;
 import '../theme.dart';
 import '../ui_kit.dart';
 import 'card_renderer.dart';
+import 'hub.dart';
 import 'service.dart';
 import 'settings.dart';
 
@@ -110,6 +111,35 @@ class _RemindersScreenState extends State<RemindersScreen> with WidgetsBindingOb
     });
   }
 
+  Future<void> _confirmReset() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          backgroundColor: kCardTop,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(28),
+              side: BorderSide(color: kGold.withValues(alpha: 0.55), width: 1.5)),
+          title: Text('إعادة ضبط العداد', style: kufi(24)),
+          content: Text('يصير عدد الأكواب اليوم صفرًا.',
+              style: const TextStyle(color: kCream, fontSize: 18)),
+          actionsAlignment: MainAxisAlignment.center,
+          actions: [
+            WqBtn('إعادة ضبط', () => Navigator.pop(ctx, true), size: 20),
+            WqBtn('إلغاء', () => Navigator.pop(ctx, false), filled: false, size: 20),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || !mounted) return;
+    _apply((x) => x.waterCount = 0);
+    if (widget.autoStart) {
+      await NotificationHub.plugin.cancel(kWaterProgressId);
+      await NotificationHub.plugin.cancel(kWaterProgressId + 1);
+    }
+  }
+
   Future<void> _test(int kind, String what) async {
     if (!widget.autoStart) return;
     await ReminderService.shared.askPermission();
@@ -181,6 +211,11 @@ class _RemindersScreenState extends State<RemindersScreen> with WidgetsBindingOb
                   ],
                 ),
               ),
+              if (goal > 0 && count >= goal)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 8),
+                  child: Text('وصلت لهدفك اليوم', style: TextStyle(color: kCream, fontSize: 20, fontWeight: FontWeight.w700)),
+                ),
               ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: LinearProgressIndicator(
@@ -199,6 +234,10 @@ class _RemindersScreenState extends State<RemindersScreen> with WidgetsBindingOb
                     child: WqBtn('تراجع', () => _apply((x) => x.waterCount = x.todayCount - 1),
                         filled: false, size: 22)),
               ]),
+              if (count > 0) ...[
+                const SizedBox(height: 10),
+                Center(child: WqBtn('إعادة ضبط', _confirmReset, filled: false, size: 18)),
+              ],
               WqRow(
                 title: s.waterOn ? 'التذكير القادم بالماء' : 'تذكير الماء مغلق',
                 sub: s.waterOn ? (_nextWater.isEmpty ? 'لم يُجدول بعد' : _nextWater) : 'شغّله من الإعدادات',
