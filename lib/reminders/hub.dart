@@ -57,17 +57,6 @@ class NotificationHub {
     }
   }
 
-  /// The nearest alarms carry the picture itself, so nothing has to read a file
-  /// when they fire. The far ones use the file path, to keep the saved list small.
-  static AndroidBitmap<Object> _bitmap(String path, bool inline) {
-    if (inline) {
-      try {
-        return ByteArrayAndroidBitmap(File(path).readAsBytesSync());
-      } catch (_) {}
-    }
-    return FilePathAndroidBitmap(path);
-  }
-
   static Future<AndroidScheduleMode> scheduleMode() async {
     final a = plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
@@ -79,7 +68,6 @@ class NotificationHub {
 
   static NotificationDetails rotationDetails(String? pic, String title, String body, String source,
       {bool inline = false}) {
-    final shown = okPic(pic);
     return NotificationDetails(
       android: AndroidNotificationDetails(
         kVerseChannel,
@@ -89,21 +77,13 @@ class NotificationHub {
         priority: Priority.high,
         icon: 'ic_stat_radio',
         color: const Color(0xFF0F6A50),
-        styleInformation: shown == null
-            ? BigTextStyleInformation(body, contentTitle: title, summaryText: source)
-            : BigPictureStyleInformation(
-                _bitmap(shown, inline),
-                hideExpandedLargeIcon: true,
-                contentTitle: title,
-                summaryText: source,
-              ),
+        styleInformation: BigTextStyleInformation(body, contentTitle: title, summaryText: source),
       ),
     );
   }
 
   static NotificationDetails waterDetails(String? pic, String title, String body,
       {bool actions = true, bool quiet = false, bool inline = false}) {
-    final shown = okPic(pic);
     return NotificationDetails(
       android: AndroidNotificationDetails(
         kWaterChannel,
@@ -116,14 +96,7 @@ class NotificationHub {
         onlyAlertOnce: quiet,
         playSound: !quiet,
         enableVibration: !quiet,
-        styleInformation: shown == null
-            ? BigTextStyleInformation(body, contentTitle: title)
-            : BigPictureStyleInformation(
-                _bitmap(shown, inline),
-                hideExpandedLargeIcon: true,
-                contentTitle: title,
-                summaryText: body,
-              ),
+        styleInformation: BigTextStyleInformation(body, contentTitle: title),
         actions: actions
             ? const [
                 AndroidNotificationAction(kActionDrink, 'شربت', showsUserInterface: false, cancelNotification: true),
