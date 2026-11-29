@@ -92,7 +92,24 @@ def notif_info():
 adb('wait-for-device')
 save('sdk.txt', adb('shell', 'getprop', 'ro.build.version.sdk'))
 apk = 'build/app/outputs/flutter-apk/app-x86_64-release.apk'
-save('install.txt', subprocess.run(['adb', 'install', '-r', apk], capture_output=True, text=True).stdout)
+OLDAPK = '/tmp/keep/old-x86_64.apk'
+upd = []
+if os.path.exists(OLDAPK):
+    r0 = subprocess.run(['adb', 'install', OLDAPK], capture_output=True, text=True).stdout.strip()
+    def ver():
+        d = adb('shell', 'dumpsys', 'package', PKG)
+        return '%s %s' % (' '.join(re.findall(r'versionName=\S+', d)[:1]), ' '.join(re.findall(r'versionCode=\d+', d)[:1]))
+    upd.append('old install: %s | %s' % (r0, ver()))
+    adb('shell', 'pm', 'grant', PKG, 'android.permission.POST_NOTIFICATIONS')
+    adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1')
+    time.sleep(8)
+    shot('00_old_version_running.png')
+    r1 = subprocess.run(['adb', 'install', '-r', apk], capture_output=True, text=True)
+    upd.append('update install (adb install -r over old): %s %s' % (r1.stdout.strip(), r1.stderr.strip()[:200]))
+    upd.append('after update: %s' % ver())
+    sig = adb('shell', 'dumpsys', 'package', PKG)
+    save('update_dumpsys.txt', sig)
+save('install.txt', 'UPDATE-OVER TEST: ' + ' || '.join(upd) + '\n' + subprocess.run(['adb', 'install', '-r', apk], capture_output=True, text=True).stdout)
 adb('shell', 'pm', 'grant', PKG, 'android.permission.POST_NOTIFICATIONS')
 adb('shell', 'pm', 'grant', PKG, 'android.permission.ACCESS_FINE_LOCATION')
 adb('shell', 'pm', 'grant', PKG, 'android.permission.ACCESS_COARSE_LOCATION')
@@ -494,6 +511,20 @@ try:
     adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
     shot('26_water_after_drink1.png')
     checks.append(('after pressing drank (app closed? no, in background): posted', ['%s | %s | %s' % x for x in posted()][-4:]))
+    # snooze
+    tap('جرّب الماء'); time.sleep(10)
+    checks.append(('snooze test: ids posted before pressing remind-later (goal not reached yet)', [x[0] for x in posted()]))
+    adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
+    tap_any('ذكّرني بعد', exact=False); time.sleep(2)
+    adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
+    al = [l.strip()[:150] for l in adb('shell', 'dumpsys', 'alarm').splitlines() if PKG in l and 'RTC_WAKEUP' in l]
+    checks.append(('water snooze: alarms after pressing remind-later', ['count=%d' % len(al)]))
+    checks.append(('snooze test: ids posted right after pressing', [x[0] for x in posted()]))
+    time.sleep(28)
+    adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
+    shot('26_water_after_snooze.png')
+    checks.append(('water snooze fired again (test copy: 20 s instead of 15 min)', ['%s | %s | %s' % x for x in posted()]))
+    adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
     adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
     tap('جرّب الماء'); time.sleep(10)
     adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
@@ -501,18 +532,6 @@ try:
     adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
     shot('26_water_goal_reached.png')
     checks.append(('goal reached (goal is 2): posted', ['%s | %s | %s' % x for x in posted()][-4:]))
-    adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
-    # snooze
-    tap('جرّب الماء'); time.sleep(10)
-    adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
-    tap_any('ذكّرني بعد', exact=False); time.sleep(2)
-    adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
-    al = [l.strip()[:150] for l in adb('shell', 'dumpsys', 'alarm').splitlines() if PKG in l and 'RTC_WAKEUP' in l]
-    checks.append(('water snooze: alarms after pressing remind-later', ['count=%d' % len(al)]))
-    time.sleep(28)
-    adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
-    shot('26_water_after_snooze.png')
-    checks.append(('water snooze fired again (test copy: 20 s instead of 15 min)', ['%s | %s | %s' % x for x in posted()][-3:]))
     adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
     # the in-app count follows the notification button
     relaunch(); open_reminders()
