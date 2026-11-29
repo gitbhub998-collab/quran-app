@@ -182,6 +182,8 @@ tapxy(43, 519); time.sleep(8)
 checks.append(('player PREVIOUS tapped: state (title should change back)', [st()]))
 shot('09c_previous.png')
 # ---- the added Egyptian reciters: open each from the list and start a surah
+def focus():
+    return [l.strip()[:150] for l in adb('shell', 'dumpsys', 'window').splitlines() if 'mCurrentFocus' in l][:1]
 def back_to_tabs():
     for _i in range(6):
         if any(n[0] == 'القرّاء' for n in nodes(ui())):
@@ -225,6 +227,7 @@ checks.append(('reciter sleep timer finished: playback must be stopped/paused', 
 shot('15_sleep_timer_done.png')
 tapxy(60, 601); time.sleep(3)
 shot('15_share_sheet.png')
+checks.append(('player SHARE tapped: window in focus (system share sheet expected)', focus()))
 adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
 tapxy(275, 57); time.sleep(2)
 shot('15_player_closed.png')
@@ -244,6 +247,7 @@ checks.append(('sleep timer finished: radio must be stopped', meta()))
 checks.append(('sleep timer finished: notification', notif_info()))
 tapxy(240, 483); time.sleep(3)
 shot('16_radio_share_button.png')
+checks.append(('radio SHARE tapped: window in focus (system share sheet expected)', focus()))
 adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
 back_to_tabs()
 tap('القرّاء', exact=True); time.sleep(3)
