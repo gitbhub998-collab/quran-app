@@ -43,10 +43,10 @@ void main() {
     await tester.tap(find.bySemanticsLabel('زيادة الهدف'));
     await tester.pump();
     expect(s.waterGoal, 9);
-    await tester.tap(find.bySemanticsLabel('تفعيل قيام الليل'));
+    await tester.tap(find.byWidgetPredicate((w) => w is WqSwitch && w.label == 'تفعيل قيام الليل'));
     await tester.pump();
     expect(a.qiyamOn, isTrue);
-    await tester.tap(find.bySemanticsLabel('تفعيل راحة العين'));
+    await tester.tap(find.byWidgetPredicate((w) => w is WqSwitch && w.label == 'تفعيل راحة العين'));
     await tester.pump();
     expect(a.eyeOn, isTrue);
 
