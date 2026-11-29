@@ -159,6 +159,11 @@ class CardRenderer {
         color: _gold,
         weight: ui.FontWeight.w800,
         align: ui.TextAlign.right);
+    // extra scrim so the text stays readable over busy parts of the photo
+    c.drawRect(
+      const ui.Rect.fromLTWH(0, 0, kCardW, kCardH),
+      ui.Paint()..color = const ui.Color(0x52000000),
+    );
     c.drawParagraph(t, const ui.Offset(pad, 34));
     if (count != null) {
       final b = ui.ParagraphBuilder(ui.ParagraphStyle(
