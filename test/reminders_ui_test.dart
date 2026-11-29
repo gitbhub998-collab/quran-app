@@ -9,22 +9,29 @@ import 'package:quran_app/reminders/reminders_ui.dart';
 import 'package:quran_app/reminders/settings.dart';
 import 'package:quran_app/theme.dart';
 
+Future<void> loadFonts() async {
+  final l = FontLoader('NotoSansArabic');
+  for (final f in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) {
+    l.addFont(Future.value(
+        ByteData.view(File('assets/fonts/NotoSansArabic-$f.ttf').readAsBytesSync().buffer)));
+  }
+  await l.load();
+  final k = FontLoader('NotoKufi')
+    ..addFont(Future.value(ByteData.view(File('assets/fonts/NotoKufiArabic-Bold.ttf').readAsBytesSync().buffer)));
+  await k.load();
+  final root = Platform.environment['FLUTTER_ROOT'] ?? '${Platform.environment['HOME']}/sdk/flutter';
+  final mi = File('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+  if (mi.existsSync()) {
+    final m = FontLoader('MaterialIcons')
+      ..addFont(Future.value(ByteData.view(mi.readAsBytesSync().buffer)));
+    await m.load();
+  }
+}
+
 void main() {
-  testWidgets('reminders screen: controls change the settings', (tester) async {
-    final l = FontLoader('NotoSansArabic');
-    for (final f in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) {
-      l.addFont(Future.value(
-          ByteData.view(File('assets/fonts/NotoSansArabic-$f.ttf').readAsBytesSync().buffer)));
-    }
-    await l.load();
-    final root = Platform.environment['FLUTTER_ROOT'] ?? '${Platform.environment['HOME']}/sdk/flutter';
-    final mi = File('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
-    if (mi.existsSync()) {
-      final m = FontLoader('MaterialIcons')
-        ..addFont(Future.value(ByteData.view(mi.readAsBytesSync().buffer)));
-      await m.load();
-    }
-    tester.view.physicalSize = const Size(720, 3000);
+  testWidgets('reminders tab: water buttons work, no settings left in it', (tester) async {
+    await loadFonts();
+    tester.view.physicalSize = const Size(780, 1700);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     final key = GlobalKey();
@@ -35,32 +42,19 @@ void main() {
     ));
     await tester.pump();
     final s = ReminderSettings.shared;
-    expect(s.intervalSec, 3600);
-    await tester.tap(find.bySemanticsLabel('ساعتان').first);
-    await tester.pump();
-    expect(s.intervalSec, 7200);
-    await tester.tap(find.bySemanticsLabel('زيادة المدة'));
-    await tester.pump();
-    expect(s.intervalSec, 8100);
-    await tester.tap(find.bySemanticsLabel('إنقاص المدة'));
-    await tester.tap(find.bySemanticsLabel('إنقاص المدة'));
-    await tester.pump();
-    expect(s.intervalSec, 6300);
-    expect(find.textContaining('دقيقة'), findsWidgets);
-    expect(s.quietOn, isTrue);
-    await tester.tap(find.byType(Switch).at(1));
-    await tester.pump();
-    expect(s.quietOn, isFalse);
+    final before = s.todayCount;
     await tester.tap(find.bySemanticsLabel('شربت كوب'));
     await tester.tap(find.bySemanticsLabel('شربت كوب'));
     await tester.pump();
-    expect(s.todayCount, 2);
+    expect(s.todayCount, before + 2);
     await tester.tap(find.bySemanticsLabel('تراجع'));
     await tester.pump();
-    expect(s.todayCount, 1);
-    await tester.tap(find.bySemanticsLabel('زيادة الهدف'));
-    await tester.pump();
-    expect(s.waterGoal, 9);
+    expect(s.todayCount, before + 1);
+    // each setting lives in the Settings tab only
+    expect(find.bySemanticsLabel('زيادة المدة'), findsNothing);
+    expect(find.bySemanticsLabel('زيادة الهدف'), findsNothing);
+    expect(find.textContaining('ساعات الهدوء'), findsNothing);
+    expect(find.bySemanticsLabel('جرّب المنبه'), findsOneWidget);
     await tester.runAsync(() async {
       final b = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
       final img = await b.toImage(pixelRatio: 1);
