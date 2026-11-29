@@ -69,7 +69,7 @@ class _RingOptionsState extends State<RingOptions> {
         path = await _makeTestWav();
         name = 'wq_test_tone.wav';
       } else {
-        final r = await FilePicker.platform.pickFiles(type: FileType.audio);
+        final r = await FilePicker.pickFiles(type: FileType.audio);
         if (r == null || r.files.isEmpty || r.files.first.path == null) return;
         path = r.files.first.path;
         name = r.files.first.name;
