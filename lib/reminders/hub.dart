@@ -45,6 +45,18 @@ class NotificationHub {
     _ready = true;
   }
 
+  /// The card picture only when its file is really there and not empty. Without
+  /// it the notification falls back to plain text that holds the whole message.
+  static String? okPic(String? p) {
+    if (p == null) return null;
+    try {
+      final f = File(p);
+      return f.existsSync() && f.lengthSync() > 0 ? p : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<AndroidScheduleMode> scheduleMode() async {
     final a = plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
@@ -55,6 +67,7 @@ class NotificationHub {
   }
 
   static NotificationDetails rotationDetails(String? pic, String title, String body, String source) {
+    final shown = okPic(pic);
     return NotificationDetails(
       android: AndroidNotificationDetails(
         kVerseChannel,
@@ -64,13 +77,13 @@ class NotificationHub {
         priority: Priority.high,
         icon: 'ic_stat_radio',
         color: const Color(0xFF0F6A50),
-        styleInformation: pic == null
+        styleInformation: shown == null
             ? BigTextStyleInformation(body, contentTitle: title, summaryText: source)
             : BigPictureStyleInformation(
-                FilePathAndroidBitmap(pic),
+                FilePathAndroidBitmap(shown),
                 hideExpandedLargeIcon: true,
                 contentTitle: title,
-                summaryText: source,
+                summaryText: '$body\n$source',
               ),
       ),
     );
@@ -78,6 +91,7 @@ class NotificationHub {
 
   static NotificationDetails waterDetails(String? pic, String title, String body,
       {bool actions = true, bool quiet = false}) {
+    final shown = okPic(pic);
     return NotificationDetails(
       android: AndroidNotificationDetails(
         kWaterChannel,
@@ -90,10 +104,10 @@ class NotificationHub {
         onlyAlertOnce: quiet,
         playSound: !quiet,
         enableVibration: !quiet,
-        styleInformation: pic == null
+        styleInformation: shown == null
             ? BigTextStyleInformation(body, contentTitle: title)
             : BigPictureStyleInformation(
-                FilePathAndroidBitmap(pic),
+                FilePathAndroidBitmap(shown),
                 hideExpandedLargeIcon: true,
                 contentTitle: title,
                 summaryText: body,
