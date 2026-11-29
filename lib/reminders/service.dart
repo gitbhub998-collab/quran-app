@@ -189,7 +189,11 @@ class ReminderService {
     // remove pictures nothing refers to any more
     for (final f in dir.listSync()) {
       final n = f.path.split('/').last;
-      if (f is File && !keep.contains(n) && !n.startsWith('test_')) f.deleteSync();
+      if (f is File && !keep.contains(n) && !n.startsWith('test_')) {
+        // A picture a pending alarm may still need is never removed: only files
+        // older than a day go.
+        if (DateTime.now().difference(f.lastModifiedSync()).inHours >= 24) f.deleteSync();
+      }
     }
   }
 
@@ -229,6 +233,15 @@ class ReminderService {
         look: kLooks[r.photo], title: title, body: e.text, source: e.source));
     await NotificationHub.zoned(kRotationBase + 990 + kind, title, e.text, when,
         NotificationHub.rotationDetails(pic, title, e.text, e.source));
+    if (kTestBrokenPicture && kind == 0) {
+      final n = (prefs.getInt('rm_test_verse_n') ?? 0) + 1;
+      await prefs.setInt('rm_test_verse_n', n);
+      if (n == 2) {
+        try {
+          File(pic).deleteSync();
+        } catch (_) {}
+      }
+    }
   }
 
   /// Adds a cup from inside the app.
