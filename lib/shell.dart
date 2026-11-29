@@ -10,6 +10,9 @@ import 'reminders/reminders_ui.dart';
 import 'radio/radio_screen.dart';
 import 'reciters/quran_controller.dart';
 import 'reciters/reciters_ui.dart';
+import 'reminders/service.dart';
+import 'reminders/settings.dart' show kTestIntervalSeconds;
+import 'setup_screen.dart';
 import 'theme.dart';
 
 /// Two sections: the live radio and the reciters, with the Quran mini player.
@@ -28,22 +31,46 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   int _tab = 0;
   bool _ringOpen = false;
+  DateTime _refilled = DateTime.now();
 
   @override
   void initState() {
     super.initState();
     kTabRequest.addListener(_tabRequested);
     kRingTap.addListener(_ringTapped);
-    if (widget.pages == null) _checkLaunch();
+    if (widget.pages == null) {
+      WidgetsBinding.instance.addObserver(this);
+      _checkLaunch();
+      _firstRun();
+    }
+  }
+
+  /// First launch only: one screen for the permissions the reminders need.
+  /// Skipped in the emulator test builds, which drive the app by script.
+  Future<void> _firstRun() async {
+    if (kTestIntervalSeconds > 0) return;
+    if (!await setupNeeded() || !mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SetupScreen()));
+  }
+
+  /// Coming back to the app tops the reminders up again (at most every 3 hours).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    if (DateTime.now().difference(_refilled) < const Duration(hours: 3)) return;
+    _refilled = DateTime.now();
+    ReminderService.shared.reschedule();
+    AlarmService.rescheduleAll();
   }
 
   @override
   void dispose() {
     kTabRequest.removeListener(_tabRequested);
     kRingTap.removeListener(_ringTapped);
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
