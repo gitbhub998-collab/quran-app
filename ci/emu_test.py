@@ -8,9 +8,16 @@ os.makedirs(OUT, exist_ok=True)
 log = []
 
 
+T0 = time.time()
+DEADLINE = T0 + 34 * 60
+
+
 def adb(*a, text=True, check=False):
-    r = subprocess.run(['adb', *a], capture_output=True, text=text)
-    return r.stdout if text else r.stdout
+    try:
+        r = subprocess.run(['adb', *a], capture_output=True, text=text, timeout=90)
+    except subprocess.TimeoutExpired:
+        return ''
+    return r.stdout or ''
 
 
 def save(name, data):
@@ -20,10 +27,12 @@ def save(name, data):
 
 def shot(name):
     with open(os.path.join(OUT, name), 'wb') as f:
-        f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
+        f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout)
 
 
 def ui():
+    if time.time() > DEADLINE:
+        raise RuntimeError('emulator test deadline reached')
     adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml')
     return adb('exec-out', 'cat', '/sdcard/ui.xml')
 
