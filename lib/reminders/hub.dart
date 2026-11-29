@@ -6,6 +6,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../alarm/alarm.dart';
 import 'settings.dart';
 
 /// Notification ids: prayer 1000-1999, water 2000-2499, water progress 2500,
@@ -62,10 +63,11 @@ class NotificationHub {
   /// is kept only so the callers stay as they are and is ignored.
   static AndroidBitmap<Object> _bitmap(String path, bool inline) => FilePathAndroidBitmap(path);
 
-  static Future<AndroidScheduleMode> scheduleMode() async {
+  static Future<AndroidScheduleMode> scheduleMode({bool alarm = false}) async {
     final a = plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
     final exact = await a?.canScheduleExactNotifications() ?? false;
+    if (exact && alarm) return AndroidScheduleMode.alarmClock;
     return exact
         ? AndroidScheduleMode.exactAllowWhileIdle
         : AndroidScheduleMode.inexactAllowWhileIdle;
@@ -130,8 +132,8 @@ class NotificationHub {
   }
 
   static Future<void> zoned(int id, String title, String body, DateTime when,
-      NotificationDetails d, {String? payload}) async {
-    final mode = await scheduleMode();
+      NotificationDetails d, {String? payload, bool alarm = false}) async {
+    final mode = await scheduleMode(alarm: alarm);
     await plugin.zonedSchedule(
       id,
       title,
@@ -159,6 +161,15 @@ Future<void> onNotificationResponse(NotificationResponse r) async {
       await WaterActions.snooze(r.payload);
       // ignore: avoid_print
       print('wq_action snooze ok');
+    } else if (r.actionId == kRingSnooze) {
+      await AlarmActions.snooze(r.payload);
+      // ignore: avoid_print
+      print('wq_action ring snooze ok');
+    } else if (r.actionId == kRingStop) {
+      // ignore: avoid_print
+      print('wq_action ring stop ok');
+    } else if ((r.actionId ?? '').isEmpty && (r.payload ?? '').startsWith('ring:')) {
+      kRingTap.value = r.payload;
     }
   } catch (e, st) {
     // ignore: avoid_print
