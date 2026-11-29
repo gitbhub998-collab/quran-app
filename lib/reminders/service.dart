@@ -26,7 +26,7 @@ class ReminderService {
 
   static const _slots = 36;
   static const _waterSlots = 24;
-  static const _version = 'v1';
+  static const _version = 'v2';
   bool _busy = false;
   bool _again = false;
 
