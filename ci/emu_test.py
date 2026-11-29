@@ -274,6 +274,25 @@ shot('10_shade_quran.png')
 adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
 checks.append(('radio session after reciters took over', meta()))
 
+def open_settings_tab():
+    back_to_tabs()
+    tap('الإعدادات', exact=True)
+    time.sleep(3)
+
+def tap_scroll(label, exact=False, tries=14):
+    for _i in range(tries):
+        if any((n[0] == label if exact else label in n[0]) for n in nodes(ui())):
+            return tap(label, exact=exact)
+        adb('shell', 'input', 'swipe', '160', '520', '160', '160', '300')
+        time.sleep(1)
+    log.append('tap_scroll MISSING: ' + label)
+    return False
+
+def to_top():
+    for _i in range(10):
+        adb('shell', 'input', 'swipe', '160', '160', '160', '560', '250')
+    time.sleep(1)
+
 # ---- prayer times (phone location set to Cairo on the emulator)
 for _i in range(5):
     if any(n[0] == 'الصلاة' for n in nodes(ui())):
@@ -288,8 +307,15 @@ if not any(n[0].startswith('الفجر') for n in nodes(ui())):
     if not any(n[0] == 'القاهرة' for n in nodes(ui())):
         tap('اختر مدينة')
         time.sleep(2)
-    tap('القاهرة', exact=True)
-    time.sleep(6)
+    if not tap('القاهرة', exact=True):
+        open_settings_tab()
+        if tap_scroll('تغيير', exact=True):
+            time.sleep(2)
+            tap('القاهرة', exact=True)
+            time.sleep(4)
+        back_to_tabs()
+        tap('الصلاة', exact=True)
+        time.sleep(6)
 shot('11_prayer.png')
 labels = [n[0] for n in nodes(ui())]
 prayer_labels = [l for l in labels if re.match(r'^(الفجر|الشروق|الظهر|العصر|المغرب|العشاء|الصلاة القادمة)', l)]
@@ -309,14 +335,11 @@ tap('تنبيه الفجر'); time.sleep(2)
 checks.append(('prayer Fajr bell labels after second tap', [n[0] for n in nodes(ui()) if n[0].startswith('تنبيه')][:6]))
 n2 = alarm_count()
 checks.append(('prayer Fajr bell: app RTC_WAKEUP alarm lines before / after first tap / after second tap', [str(n0), str(n1), str(n2)]))
-tap('الموقع والإعدادات')
-time.sleep(2)
+open_settings_tab()
 shot('12a_settings_open.png')
-shot('12_prayer_settings.png')
-for _ in range(4):
-    adb('shell', 'input', 'swipe', '160', '520', '160', '120', '300'); time.sleep(1)
-shot('12b_sheet_bottom.png')
-tap('تجربة التنبيه')
+shot('12_settings_top.png')
+tap_scroll('جرّب تنبيه الصلاة')
+shot('12b_settings_prayer.png')
 time.sleep(1)
 adb('shell', 'input', 'keyevent', 'KEYCODE_HOME')
 adb('shell', 'am', 'kill', PKG)
@@ -426,24 +449,29 @@ try:
     for _i in range(3):
         adb('shell', 'input', 'swipe', '160', '160', '160', '520', '300')
     time.sleep(1)
-    # interval control
-    tap('ساعة', exact=True); time.sleep(1)
-    tap('زيادة المدة'); time.sleep(1)
-    checks.append(('interval + step: value', [l for l in [n[0] for n in nodes(ui())] if 'دقيقة' in l][:4]))
+    # ---- Settings tab: interval, quiet hours (the CI clock is in the quiet window)
+    open_settings_tab()
+    shot('20s_settings_top.png')
+    for _i in range(3):
+        swipe_up()
+        shot('20s_settings_%d.png' % (_i + 1))
+    to_top()
+    checks.append(('settings tab: labels (top)', [n[0] for n in nodes(ui())][:30]))
+    tap_scroll('ساعة', exact=True); time.sleep(1)
+    tap_scroll('زيادة المدة'); time.sleep(1)
+    checks.append(('interval + step: value', [n[0] for n in nodes(ui()) if 'دقيقة' in n[0]][:4]))
     tap('إنقاص المدة'); time.sleep(1); tap('إنقاص المدة'); time.sleep(1)
-    checks.append(('interval - - steps: value', [l for l in [n[0] for n in nodes(ui())] if 'دقيقة' in l][:4]))
+    checks.append(('interval - - steps: value', [n[0] for n in nodes(ui()) if 'دقيقة' in n[0]][:4]))
     shot('22_interval_steps.png')
-    # quiet hours: off (the CI clock is in the quiet window), then check the time dialog
-    tap('ساعات الهدوء', exact=True); time.sleep(1)
-    tap('بداية الهدوء', exact=False); time.sleep(2)
+    tap_scroll('ساعات الهدوء', exact=True); time.sleep(1)
+    tap_scroll('من', exact=True); time.sleep(2)
     shot('22_quiet_dialog.png')
-    tap('زيادة الوقت'); time.sleep(1)
+    tap('زيادة الدقائق'); time.sleep(1)
     checks.append(('quiet start dialog after + step', [n[0] for n in nodes(ui()) if ':' in n[0] or '٠' in n[0]][:6]))
     tap('تم', exact=True); time.sleep(1)
     shot('22_quiet_set.png')
-    # rotation: 20 second test interval
-    tap('اختبار', exact=False); time.sleep(1)
-    t0 = time.time()
+    to_top()
+    tap_scroll('اختبار', exact=False); time.sleep(1)
     time.sleep(30)
     al = [l.strip()[:150] for l in adb('shell', 'dumpsys', 'alarm').splitlines() if PKG in l and 'RTC_WAKEUP' in l]
     checks.append(('rotation scheduled: app RTC_WAKEUP alarm lines', ['count=%d' % len(al)] + al[:2]))
@@ -465,17 +493,15 @@ try:
     adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
     shot('23_shade_rotation.png')
     adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
-    # back to a calm 1 hour interval so the test copy stops posting
-    relaunch(); open_reminders()
+    relaunch(); open_settings_tab()
     checks.append(('settings kept after the app was killed: interval text', [n[0] for n in nodes(ui()) if 'ثانية' in n[0] or 'دقيقة' in n[0]][:4]))
-    tap('ساعة', exact=True); time.sleep(1)
-    # water
-    for _i in range(3):
-        swipe_up()
+    tap_scroll('ساعة', exact=True); time.sleep(1)
+    tap_scroll('إنقاص الهدف'); time.sleep(0.5)
     shot('24_water_card.png')
-    for _i in range(6):
+    for _i in range(5):
         tap('إنقاص الهدف'); time.sleep(0.5)
-    checks.append(('water goal after 6 minus taps', [n[0] for n in nodes(ui()) if 'أكواب' in n[0]][:4]))
+    checks.append(('water goal after 6 minus taps (Settings)', [n[0] for n in nodes(ui()) if 'كوب' in n[0] or 'أكواب' in n[0]][:4]))
+    open_reminders()
     for _i in range(3):
         if not any(n[0] == 'شربت كوب' for n in nodes(ui())):
             adb('shell', 'input', 'swipe', '160', '200', '160', '420', '300'); time.sleep(1)
@@ -534,6 +560,70 @@ try:
     shot('26_water_goal_reached.png')
     checks.append(('goal reached (goal is 2): posted', ['%s | %s | %s' % x for x in posted()][-4:]))
     adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
+    # ================= alarm: qiyam / reminders that ring like an alarm =================
+    try:
+        def ring_records():
+            t = adb('shell', 'dumpsys', 'notification', '--noredact')
+            out = []
+            for blk in t.split('NotificationRecord')[1:]:
+                if 'pkg=%s' % PKG in blk[:400] and 'category=alarm' in blk:
+                    out.append(blk[:7000])
+            return out
+        relaunch(); open_reminders()
+        tap_scroll('جرّب المنبه'); time.sleep(9)
+        shot('30_alarm_fired.png')
+        recs = ring_records()
+        if recs:
+            b = recs[0]
+            fl = re.search(r'flags=0x([0-9a-fA-F]+)', b)
+            flv = int(fl.group(1), 16) if fl else 0
+            checks.append(('ALARM posted: category=alarm', ['yes (%d record)' % len(recs)]))
+            checks.append(('ALARM flags (0x4 = insistent, repeats sound until stopped; 0x2 = ongoing)', ['0x%x insistent=%s ongoing=%s' % (flv, bool(flv & 4), bool(flv & 2))]))
+            checks.append(('ALARM full-screen intent present', [str('fullScreenIntent' in b or 'fullScreen' in b)]))
+            checks.append(('ALARM lines (sound, usage, importance)', [l.strip()[:160] for l in b.splitlines() if re.search(r'sound=|usage=|importance=|fullScreen|actions', l)][:8]))
+        else:
+            checks.append(('ALARM posted', ['NOT FOUND']))
+        adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
+        shot('31_alarm_shade.png')
+        # snooze, expect the same alarm back after 20 s (test copy)
+        ok = tap_any('غفوة', exact=False)
+        time.sleep(4)
+        checks.append(('ALARM snooze pressed; alarm records right after', [str(ok), 'records=%d' % len(ring_records())]))
+        adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
+        time.sleep(30)
+        checks.append(('ALARM back after snooze (20 s in test copy; real 5/10/15 min)', ['records=%d' % len(ring_records())]))
+        adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
+        shot('32_alarm_after_snooze.png')
+        ok = tap_any('إيقاف', exact=True)
+        time.sleep(4)
+        checks.append(('ALARM stop pressed; records after', [str(ok), 'records=%d' % len(ring_records())]))
+        adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
+        # ring screen when the notification is tapped
+        open_reminders(); tap_scroll('جرّب المنبه'); time.sleep(9)
+        adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
+        tap_any('هكذا يرنّ المنبه', exact=False); time.sleep(3)
+        shot('33_ring_screen.png')
+        checks.append(('ring screen shows stop and snooze', [l for l in ('إيقاف', 'غفوة') if l in ui()]))
+        tap('إيقاف', exact=False); time.sleep(3)
+        checks.append(('ring screen stop: records after', ['records=%d' % len(ring_records())]))
+        # settings: qiyam switch and tone import
+        open_settings_tab()
+        tap_scroll('تفعيل قيام الليل', exact=True); time.sleep(2)
+        shot('34_qiyam_on.png')
+        tap_scroll('قيام الليل', exact=True); time.sleep(2)
+        shot('35_qiyam_sheet.png')
+        got = tap_scroll('اختيار', exact=True); time.sleep(4)
+        shot('36_tone_picked.png')
+        ch = adb('shell', 'dumpsys', 'notification', '--noredact')
+        media = [l.strip()[:200] for l in ch.splitlines() if 'content://media' in l and ('sound' in l.lower())]
+        checks.append(('tone from phone: picker pressed; channel sound is a media content URI', [str(got)] + (media[:2] or ['NOT FOUND'])))
+        qal = [l.strip()[:150] for l in adb('shell', 'dumpsys', 'alarm').splitlines() if PKG in l and ('ALARM_CLOCK' in l or 'RTC_WAKEUP' in l)]
+        checks.append(('qiyam scheduled: app alarm lines', ['count=%d' % len(qal)] + qal[:3]))
+        au = adb('shell', 'dumpsys', 'audio')
+        checks.append(('audio dump mentions alarm usage (not proof of sound)', [str('USAGE_ALARM' in au)]))
+        adb('shell', 'input', 'keyevent', '4'); time.sleep(1)
+    except Exception as e:
+        log.append('alarm section stopped: %r' % (e,))
     # all 14 photo cards, rendered by the app itself on this emulator
     try:
         relaunch(); open_reminders()
