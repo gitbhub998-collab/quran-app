@@ -83,6 +83,9 @@ class ReminderSettings extends ChangeNotifier {
   int quietStart = 23 * 60;
   int quietEnd = 7 * 60;
 
+  /// Which kinds are in the rotation: verse, dhikr, dua.
+  List<bool> kinds = [true, true, true];
+
   bool waterOn = true;
   int waterGoal = 8;
   int waterIntervalMin = 90;
@@ -97,6 +100,7 @@ class ReminderSettings extends ChangeNotifier {
     quietOn = p.getBool('rm_quiet_on') ?? true;
     quietStart = p.getInt('rm_quiet_start') ?? 23 * 60;
     quietEnd = p.getInt('rm_quiet_end') ?? 7 * 60;
+    kinds = [for (var i = 0; i < 3; i++) p.getBool('rm_kind_$i') ?? true];
     waterOn = p.getBool('rm_water_on') ?? true;
     waterGoal = p.getInt('rm_water_goal') ?? 8;
     waterIntervalMin = p.getInt('rm_water_interval') ?? 90;
@@ -129,6 +133,9 @@ class ReminderSettings extends ChangeNotifier {
     await p.setBool('rm_quiet_on', quietOn);
     await p.setInt('rm_quiet_start', quietStart);
     await p.setInt('rm_quiet_end', quietEnd);
+    for (var i = 0; i < 3; i++) {
+      await p.setBool('rm_kind_$i', kinds[i]);
+    }
     await p.setBool('rm_water_on', waterOn);
     await p.setInt('rm_water_goal', waterGoal);
     await p.setInt('rm_water_interval', waterIntervalMin);
