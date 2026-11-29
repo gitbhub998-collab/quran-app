@@ -5,6 +5,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// short interval option so the rotation can be watched in a few seconds.
 const int kTestIntervalSeconds = int.fromEnvironment('TEST_INTERVAL_SECONDS');
 
+/// Emulator test copy only: the second test verse loses its picture file after
+/// it is scheduled, like a phone where the file is gone when the alarm fires.
+const bool kTestBrokenPicture = bool.fromEnvironment('TEST_BROKEN_PICTURE');
+
 String arDigits(Object v) => v.toString().replaceAllMapped(
     RegExp(r'[0-9]'), (m) => String.fromCharCode(0x0660 + int.parse(m[0]!)));
 
