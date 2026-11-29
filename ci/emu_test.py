@@ -490,6 +490,7 @@ try:
     xmlw = ui()
     checks.append(('water notification buttons visible', [l for l in ('شربت', 'ذكّرني بعد') if l in xmlw]))
     tap_any('شربت', exact=True); time.sleep(4)
+    checks.append(('logcat after pressing drank', [l[-160:] for l in adb('logcat', '-d', '-s', 'flutter:I').splitlines() if 'wq_action' in l][-6:]))
     adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
     shot('26_water_after_drink1.png')
     checks.append(('after pressing drank (app closed? no, in background): posted', ['%s | %s | %s' % x for x in posted()][-4:]))
