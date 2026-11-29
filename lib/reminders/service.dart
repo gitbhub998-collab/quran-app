@@ -1,0 +1,240 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'card_renderer.dart';
+import 'content.dart';
+import 'hub.dart';
+import 'settings.dart';
+
+const List<String> kKindTitles = ['آية اليوم', 'ذكر', 'دعاء'];
+
+Entry entryFor(RotationItem r) {
+  final list = r.kind == 0 ? kVerses : (r.kind == 1 ? kDhikr : kDuas);
+  return list[r.index % list.length];
+}
+
+/// Schedules the verse / dhikr / dua rotation and the water reminders.
+class ReminderService {
+  ReminderService._();
+  static final ReminderService shared = ReminderService._();
+
+  static const _slots = 36;
+  static const _waterSlots = 24;
+  static const _version = 'v1';
+  bool _busy = false;
+  bool _again = false;
+
+  Future<Directory> _dir() async {
+    final base = await getApplicationSupportDirectory();
+    final d = Directory('${base.path}/rm_cards_$_version');
+    if (!d.existsSync()) d.createSync(recursive: true);
+    return d;
+  }
+
+  Future<String> _write(Directory d, String name, Future<Uint8List> Function() make) async {
+    final f = File('${d.path}/$name');
+    if (!f.existsSync()) await f.writeAsBytes(await make(), flush: true);
+    return f.path;
+  }
+
+  Future<bool> askPermission() async {
+    await NotificationHub.init();
+    final a = NotificationHub.plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    return await a?.requestNotificationsPermission() ?? true;
+  }
+
+  /// Rebuilds everything that is scheduled. Safe to call at any time.
+  Future<void> reschedule() async {
+    if (_busy) {
+      _again = true;
+      return;
+    }
+    _busy = true;
+    try {
+      do {
+        _again = false;
+        await _rescheduleOnce();
+      } while (_again);
+    } catch (e) {
+      debugPrint('reminder reschedule failed: $e');
+    } finally {
+      _busy = false;
+    }
+  }
+
+  Future<void> _cancelRange(int from, int to) async {
+    final pending = await NotificationHub.plugin.pendingNotificationRequests();
+    for (final p in pending) {
+      if (p.id >= from && p.id <= to) await NotificationHub.plugin.cancel(p.id);
+    }
+  }
+
+  Future<void> _rescheduleOnce() async {
+    await NotificationHub.init();
+    final s = ReminderSettings.shared;
+    if (!s.loaded) await s.load();
+    final prefs = await SharedPreferences.getInstance();
+    final dir = await _dir();
+    final keep = <String>{};
+    final now = DateTime.now();
+
+    // ---- verse / dhikr / dua
+    await _cancelRange(kRotationBase, kRotationBase + 999);
+    if (s.enabled) {
+      var next = prefs.getInt('rm_next_seq') ?? 0;
+      final old = (jsonDecode(prefs.getString('rm_slots') ?? '[]') as List).cast<List>();
+      for (final o in old) {
+        if (DateTime.fromMillisecondsSinceEpoch(o[1] as int).isBefore(now) && (o[0] as int) >= next) {
+          next = (o[0] as int) + 1;
+        }
+      }
+      final times = buildSlots(
+        from: now,
+        intervalSec: s.intervalSec,
+        quietOn: s.quietOn,
+        quietStart: s.quietStart,
+        quietEnd_: s.quietEnd,
+        count: _slots,
+      );
+      final saved = <List<int>>[];
+      for (var i = 0; i < times.length; i++) {
+        final seq = next + i;
+        final r = rotationFor(seq);
+        final e = entryFor(r);
+        final title = kKindTitles[r.kind];
+        final name = 'card_$seq.png';
+        keep.add(name);
+        final pic = await _write(dir, name, () => CardRenderer.text(
+            look: kLooks[r.photo], title: title, body: e.text, source: e.source));
+        await NotificationHub.zoned(kRotationBase + (seq % 900), title, e.text, times[i],
+            NotificationHub.rotationDetails(pic, title, e.text, e.source));
+        saved.add([seq, times[i].millisecondsSinceEpoch]);
+      }
+      await prefs.setInt('rm_next_seq', next);
+      await prefs.setString('rm_slots', jsonEncode(saved));
+    } else {
+      await prefs.setString('rm_slots', '[]');
+    }
+
+    // ---- water
+    await _cancelRange(kWaterBase, kWaterBase + 499);
+    if (s.waterOn) {
+      final files = <String, String>{};
+      const look = 0; // the sunset photo
+      final goal = s.waterGoal;
+      for (var n = 1; n < goal; n++) {
+        files['n$n'] = await _write(dir, 'water_${goal}_$n.png', () => CardRenderer.water(
+            look: kLooks[look],
+            title: 'تم تسجيل كوب',
+            line: 'من ${arDigits(goal)} أكواب',
+            count: n,
+            goal: goal));
+        keep.add('water_${goal}_$n.png');
+      }
+      files['goal'] = await _write(dir, 'water_${goal}_goal.png', () => CardRenderer.water(
+          look: kLooks[look],
+          title: 'وصلت لهدفك اليوم',
+          line: 'من ${arDigits(goal)} أكواب',
+          count: goal,
+          goal: goal));
+      keep.add('water_${goal}_goal.png');
+      final remind = await _write(dir, 'water_${goal}_remind.png', () => CardRenderer.water(
+          look: kLooks[look],
+          title: 'وقت كوب ماء',
+          line: 'هدفك اليوم ${arDigits(goal)} أكواب'));
+      keep.add('water_${goal}_remind.png');
+      files['remind'] = remind;
+      await prefs.setString('rm_water_files', jsonEncode(files));
+
+      var from = now;
+      if (s.todayCount >= goal) {
+        final t = DateTime(now.year, now.month, now.day + 1);
+        from = t.subtract(Duration(minutes: s.waterIntervalMin));
+      }
+      final secs = kTestIntervalSeconds > 0 && s.waterIntervalMin == 0
+          ? kTestIntervalSeconds
+          : s.waterIntervalMin * 60;
+      final times = buildSlots(
+        from: from,
+        intervalSec: secs,
+        quietOn: s.quietOn,
+        quietStart: s.quietStart,
+        quietEnd_: s.quietEnd,
+        count: _waterSlots,
+      );
+      final saved = <List<int>>[];
+      for (var i = 0; i < times.length; i++) {
+        await NotificationHub.zoned(
+          kWaterBase + i,
+          'وقت كوب ماء',
+          'هدفك اليوم ${arDigits(goal)} أكواب',
+          times[i],
+          NotificationHub.waterDetails(remind, 'وقت كوب ماء', 'هدفك اليوم ${arDigits(goal)} أكواب'),
+          payload: remind,
+        );
+        saved.add([kWaterBase + i, times[i].millisecondsSinceEpoch]);
+      }
+      await prefs.setString('rm_water_slots', jsonEncode(saved));
+    } else {
+      await prefs.setString('rm_water_slots', '[]');
+    }
+
+    // remove pictures nothing refers to any more
+    for (final f in dir.listSync()) {
+      final n = f.path.split('/').last;
+      if (f is File && !keep.contains(n) && !n.startsWith('test_')) f.deleteSync();
+    }
+  }
+
+  /// A real notification through the same scheduler, a few seconds from now.
+  /// kind: 0 verse, 1 dhikr, 2 dua, 3 water.
+  Future<void> testNow(int kind, {int seconds = 6}) async {
+    await NotificationHub.init();
+    final dir = await _dir();
+    final when = DateTime.now().add(Duration(seconds: seconds));
+    if (kind == 3) {
+      final g = ReminderSettings.shared.waterGoal;
+      final pic = await _write(dir, 'test_water.png', () => CardRenderer.water(
+          look: kLooks[0], title: 'وقت كوب ماء', line: 'هدفك اليوم ${arDigits(g)} أكواب'));
+      final files = <String, String>{'remind': pic};
+      final prefs = await SharedPreferences.getInstance();
+      // The buttons need the progress pictures: make sure they exist.
+      if (prefs.getString('rm_water_files') == null) {
+        await prefs.setString('rm_water_files', jsonEncode(files));
+      }
+      await NotificationHub.zoned(
+        kWaterBase + 490,
+        'وقت كوب ماء',
+        'هدفك اليوم ${arDigits(g)} أكواب',
+        when,
+        NotificationHub.waterDetails(pic, 'وقت كوب ماء', 'هدفك اليوم ${arDigits(g)} أكواب'),
+        payload: pic,
+      );
+      return;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final c = (prefs.getInt('rm_test_counter') ?? 0) + 1;
+    await prefs.setInt('rm_test_counter', c);
+    final r = RotationItem(kind, c, (c * 3 + kind) % 14);
+    final e = entryFor(r);
+    final title = kKindTitles[kind];
+    final pic = await _write(dir, 'test_${kind}_$c.png', () => CardRenderer.text(
+        look: kLooks[r.photo], title: title, body: e.text, source: e.source));
+    await NotificationHub.zoned(kRotationBase + 990 + kind, title, e.text, when,
+        NotificationHub.rotationDetails(pic, title, e.text, e.source));
+  }
+
+  /// Adds a cup from inside the app.
+  Future<void> drinkFromApp() async {
+    final s = ReminderSettings.shared;
+    await s.update((x) => x.waterCount = x.todayCount + 1);
+    await reschedule();
+  }
+}
