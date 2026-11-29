@@ -133,11 +133,7 @@ checks.append(('after switching back to Cairo: notification', notif_info()))
 tap('القرّاء', exact=True)
 time.sleep(3)
 shot('05_reciters_home.png')
-tap('حقوق الصور')
-time.sleep(2)
-shot('05b_photo_credits.png')
-adb('shell', 'input', 'keyevent', '4')
-time.sleep(2)
+checks.append(('reciters: no photo credits button (removed on purpose)', [str(not any(n[0] == 'حقوق الصور' for n in nodes(ui())))]))
 tap('السعودية', exact=False)
 time.sleep(2)
 shot('05c_reciters_saudi.png')
@@ -316,6 +312,200 @@ checks.append(('prayer: test alert posted while app closed', hit[:4] or ['NOT FO
 adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
 shot('13_shade_prayer_alert.png')
 adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
+
+
+# ================= reminders, water, settings, radio layout (new) =================
+def rects():
+    xml = ui()
+    out = {}
+    try:
+        root = ET.fromstring(xml)
+    except Exception:
+        return out
+    for n in root.iter('node'):
+        d = (n.get('content-desc') or '') or (n.get('text') or '')
+        m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', n.get('bounds') or '')
+        if d and m and d not in out:
+            out[d] = tuple(map(int, m.groups()))
+    return out
+
+def tap_any(label, exact=False):
+    """Taps a node by its text or description (also works inside the notification shade)."""
+    xml = ui()
+    try:
+        root = ET.fromstring(xml)
+    except Exception:
+        return False
+    for n in root.iter('node'):
+        d = (n.get('content-desc') or '') or (n.get('text') or '')
+        m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', n.get('bounds') or '')
+        if m and ((d == label) if exact else (label in d)):
+            x1, y1, x2, y2 = map(int, m.groups())
+            adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+            log.append('tap_any OK: ' + label)
+            return True
+    log.append('tap_any MISSING: ' + label)
+    return False
+
+def posted():
+    """Titles of the notifications currently posted by the app."""
+    t = adb('shell', 'dumpsys', 'notification', '--noredact')
+    out = []
+    for blk in t.split('NotificationRecord')[1:]:
+        if 'pkg=%s' % PKG not in blk[:400]:
+            continue
+        ti = re.search(r'android\.title=([^\n]*)', blk)
+        tx = re.search(r'android\.text=([^\n]*)', blk)
+        idm = re.search(r'id=(\d+)', blk[:300])
+        out.append(((idm.group(1) if idm else '?'), ti.group(1).strip() if ti else '?', tx.group(1).strip()[:70] if tx else ''))
+    return out
+
+def relaunch():
+    adb('shell', 'am', 'force-stop', PKG)
+    adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1')
+    time.sleep(8)
+
+def open_reminders():
+    back_to_tabs()
+    tap('التذكير', exact=True)
+    time.sleep(3)
+
+def swipe_up():
+    adb('shell', 'input', 'swipe', '160', '480', '160', '160', '300')
+    time.sleep(1)
+
+SW = int((re.findall(r'(\d+)x\d+', adb('shell', 'wm', 'size')) or ['320'])[-1])
+try:
+    # -- radio layout: same place with and without the Quran mini player
+    back_to_tabs()
+    tap('الإذاعة', exact=True); time.sleep(3)
+    r_with = rects()
+    shot('21_radio_with_miniplayer.png')
+    checks.append(('radio WITH mini player: share / timer / screen width',
+                   [str(r_with.get('مشاركة')), str(r_with.get('مؤقت الإيقاف')), 'width=%d' % SW]))
+    if r_with.get('مشاركة') and r_with.get('مؤقت الإيقاف'):
+        a, b = r_with['مشاركة'], r_with['مؤقت الإيقاف']
+        mid = ((a[0] + a[2]) / 2 + (b[0] + b[2]) / 2) / 2
+        checks.append(('radio controls centred (share+timer midpoint vs screen centre, px)', ['%.0f vs %.0f' % (mid, SW / 2)]))
+    # kill the app: with no player the mini player is gone; radio must keep the same place
+    relaunch()
+    tap('الإذاعة', exact=True); time.sleep(3)
+    r_without = rects()
+    shot('21_radio_without_miniplayer.png')
+    checks.append(('radio WITHOUT mini player: share / timer', [str(r_without.get('مشاركة')), str(r_without.get('مؤقت الإيقاف'))]))
+    checks.append(('radio buttons did not move between the two states', [str(r_with.get('مشاركة') == r_without.get('مشاركة') and r_with.get('مؤقت الإيقاف') == r_without.get('مؤقت الإيقاف'))]))
+
+    # -- reminders screen
+    open_reminders()
+    shot('20_reminders_top.png')
+    labs = [n[0] for n in nodes(ui())]
+    checks.append(('reminders tab labels', [l for l in labs][:30]))
+    swipe_up(); shot('20_reminders_mid.png'); swipe_up(); shot('20_reminders_bottom.png')
+    for _i in range(3):
+        adb('shell', 'input', 'swipe', '160', '160', '160', '520', '300')
+    time.sleep(1)
+    # interval control
+    tap('ساعة', exact=True); time.sleep(1)
+    tap('زيادة المدة'); time.sleep(1)
+    checks.append(('interval + step: value', [l for l in [n[0] for n in nodes(ui())] if 'دقيقة' in l][:4]))
+    tap('إنقاص المدة'); time.sleep(1); tap('إنقاص المدة'); time.sleep(1)
+    checks.append(('interval - - steps: value', [l for l in [n[0] for n in nodes(ui())] if 'دقيقة' in l][:4]))
+    shot('22_interval_steps.png')
+    # quiet hours: off (the CI clock is in the quiet window), then check the time dialog
+    tap('ساعات الهدوء', exact=True); time.sleep(1)
+    tap('بداية الهدوء', exact=False); time.sleep(2)
+    shot('22_quiet_dialog.png')
+    tap('زيادة الوقت'); time.sleep(1)
+    checks.append(('quiet start dialog after + step', [n[0] for n in nodes(ui()) if ':' in n[0] or '٠' in n[0]][:6]))
+    tap('تم', exact=True); time.sleep(1)
+    shot('22_quiet_set.png')
+    # rotation: 20 second test interval
+    tap('اختبار', exact=False); time.sleep(1)
+    t0 = time.time()
+    time.sleep(30)
+    al = [l.strip()[:150] for l in adb('shell', 'dumpsys', 'alarm').splitlines() if PKG in l and 'RTC_WAKEUP' in l]
+    checks.append(('rotation scheduled: app RTC_WAKEUP alarm lines', ['count=%d' % len(al)] + al[:2]))
+    adb('shell', 'input', 'keyevent', 'KEYCODE_HOME')
+    adb('shell', 'am', 'kill', PKG); time.sleep(1)
+    checks.append(('app closed before the rotation fires', [adb('shell', 'pidof', PKG).strip() or 'closed']))
+    seen = []
+    for _i in range(16):
+        time.sleep(5)
+        for it in posted():
+            if it not in seen:
+                seen.append(it)
+    checks.append(('rotation posted while app closed (id, title, text), first seen order', ['%s | %s | %s' % x for x in seen]))
+    titles = []
+    for it in seen:
+        if it[1] in ('آية اليوم', 'ذكر', 'دعاء') and (not titles or titles[-1] != it[1]):
+            titles.append(it[1])
+    checks.append(('rotation order seen (should repeat verse, dhikr, dua)', [' > '.join(titles)]))
+    adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
+    shot('23_shade_rotation.png')
+    adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
+    # back to a calm 1 hour interval so the test copy stops posting
+    relaunch(); open_reminders()
+    checks.append(('settings kept after the app was killed: interval text', [n[0] for n in nodes(ui()) if 'ثانية' in n[0] or 'دقيقة' in n[0]][:4]))
+    tap('ساعة', exact=True); time.sleep(1)
+    # water
+    for _i in range(3):
+        swipe_up()
+    shot('24_water_card.png')
+    for _i in range(6):
+        tap('إنقاص الهدف'); time.sleep(0.5)
+    checks.append(('water goal after 6 minus taps', [n[0] for n in nodes(ui()) if 'أكواب' in n[0]][:4]))
+    tap('شربت كوب'); time.sleep(1)
+    checks.append(('water in-app: after one cup', [n[0] for n in nodes(ui()) if 'من' in n[0] and 'أكواب' in n[0]][:3]))
+    tap('تراجع'); time.sleep(1)
+    checks.append(('water in-app: after undo', [n[0] for n in nodes(ui()) if 'من' in n[0] and 'أكواب' in n[0]][:3]))
+    shot('24_water_goal2.png')
+    for kind_label in ('جرّب آية', 'جرّب ذكر', 'جرّب دعاء'):
+        swipe_up(); swipe_up()
+        if tap(kind_label):
+            time.sleep(10)
+            adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
+            shot('25_test_%s.png' % kind_label.split()[-1])
+            checks.append(('test button %s: posted' % kind_label, ['%s | %s | %s' % x for x in posted()][-3:]))
+            adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
+    # water notification with its two buttons
+    swipe_up(); swipe_up()
+    tap('جرّب الماء'); time.sleep(10)
+    adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
+    shot('26_water_notification.png')
+    xmlw = ui()
+    checks.append(('water notification buttons visible', [l for l in ('شربت', 'ذكّرني بعد') if l in xmlw]))
+    tap_any('شربت', exact=True); time.sleep(4)
+    adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
+    shot('26_water_after_drink1.png')
+    checks.append(('after pressing drank (app closed? no, in background): posted', ['%s | %s | %s' % x for x in posted()][-4:]))
+    adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
+    tap('جرّب الماء'); time.sleep(10)
+    adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
+    tap_any('شربت', exact=True); time.sleep(4)
+    adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
+    shot('26_water_goal_reached.png')
+    checks.append(('goal reached (goal is 2): posted', ['%s | %s | %s' % x for x in posted()][-4:]))
+    adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
+    # snooze
+    tap('جرّب الماء'); time.sleep(10)
+    adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
+    tap_any('ذكّرني بعد', exact=False); time.sleep(2)
+    adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
+    al = [l.strip()[:150] for l in adb('shell', 'dumpsys', 'alarm').splitlines() if PKG in l and 'RTC_WAKEUP' in l]
+    checks.append(('water snooze: alarms after pressing remind-later', ['count=%d' % len(al)]))
+    time.sleep(28)
+    adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
+    shot('26_water_after_snooze.png')
+    checks.append(('water snooze fired again (test copy: 20 s instead of 15 min)', ['%s | %s | %s' % x for x in posted()][-3:]))
+    adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
+    # the in-app count follows the notification button
+    relaunch(); open_reminders()
+    for _i in range(3):
+        swipe_up()
+    shot('27_water_count_after.png')
+    checks.append(('water count shown in the app after the notification buttons', [n[0] for n in nodes(ui()) if 'من' in n[0] and 'أكواب' in n[0]][:3]))
+except Exception as e:
+    log.append('reminders section stopped: %r' % (e,))
 
 save('dumpsys_notification.txt', adb('shell', 'dumpsys', 'notification', '--noredact'))
 save('dumpsys_media_session.txt', adb('shell', 'dumpsys', 'media_session'))
