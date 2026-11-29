@@ -287,6 +287,29 @@ def open_settings_tab():
     back_to_tabs()
     tap('الإعدادات', exact=True)
     time.sleep(3)
+    for _i in range(8):
+        adb('shell', 'input', 'swipe', '160', '160', '160', '560', '200')
+    time.sleep(1)
+
+def tap_row_switch(label):
+    """Taps the switch at the left end (RTL trailing side) of the Settings row titled `label`."""
+    for _i in range(14):
+        try:
+            root = ET.fromstring(ui())
+        except Exception:
+            root = None
+        if root is not None:
+            for n in root.iter('node'):
+                m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', n.get('bounds') or '')
+                if m and (n.get('content-desc') or '') == label:
+                    x1, y1, x2, y2 = map(int, m.groups())
+                    adb('shell', 'input', 'tap', str(x1 + 45), str((y1 + y2) // 2))
+                    log.append('tap_row_switch OK: ' + label)
+                    return True
+        adb('shell', 'input', 'swipe', '160', '520', '160', '200', '300')
+        time.sleep(1)
+    log.append('tap_row_switch MISSING: ' + label)
+    return False
 
 def tap_scroll(label, exact=False, tries=14):
     for _i in range(tries):
@@ -322,7 +345,7 @@ if not any(n[0].startswith('الفجر') for n in nodes(ui())):
         time.sleep(2)
     if not tap('القاهرة', exact=True):
         open_settings_tab()
-        if tap_scroll('تغيير', exact=True):
+        if tap_scroll('المدينة', exact=True):
             time.sleep(2)
             tap('القاهرة', exact=True)
             time.sleep(4)
@@ -625,9 +648,17 @@ try:
         adb('shell', 'wm', 'dismiss-keyguard')
         relaunch()
         open_settings_tab()
-        tap_scroll('تفعيل قيام الليل', exact=True); time.sleep(2)
+        tap_row_switch('قيام الليل'); time.sleep(3)
         shot('34_qiyam_on.png')
-        tap_scroll('قيام الليل', exact=True); time.sleep(2)
+        qal = [l.strip()[:150] for l in adb('shell', 'dumpsys', 'alarm').splitlines() if PKG in l and 'RTC_WAKEUP' in l]
+        checks.append(('qiyam switch turned on: app RTC_WAKEUP alarm lines (30 days ahead)', ['count=%d' % len(qal)] + qal[:2]))
+        checks.append(('qiyam switch state in UI', [n[0] for n in nodes(ui()) if 'قيام' in n[0]][:4]))
+        to_top()
+        for _i in range(3):
+            if any(n[0] == 'قيام الليل' for n in nodes(ui())):
+                break
+            adb('shell', 'input', 'swipe', '160', '520', '160', '200', '300'); time.sleep(1)
+        tap('قيام الليل', exact=True, dx=0); time.sleep(2)
         shot('35_qiyam_sheet.png')
         got = tap_scroll('اختيار', exact=True); time.sleep(4)
         shot('36_tone_picked.png')
