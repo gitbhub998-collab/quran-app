@@ -302,6 +302,10 @@ def to_top():
         adb('shell', 'input', 'swipe', '160', '160', '160', '560', '250')
     time.sleep(1)
 
+adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP')
+adb('shell', 'am', 'force-stop', PKG)
+adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1')
+time.sleep(8)
 # ---- prayer times (phone location set to Cairo on the emulator)
 for _i in range(5):
     if any(n[0] == 'الصلاة' for n in nodes(ui())):
@@ -584,6 +588,7 @@ try:
         recs = ring_records()
         if recs:
             b = recs[0]
+            save('alarm_record.txt', b)
             fl = re.search(r'flags=0x([0-9a-fA-F]+)', b)
             flv = int(fl.group(1), 16) if fl else 0
             checks.append(('ALARM posted: category=alarm', ['yes (%d record)' % len(recs)]))
@@ -616,6 +621,9 @@ try:
         tap('إيقاف', exact=False); time.sleep(3)
         checks.append(('ring screen stop: records after', ['records=%d' % len(ring_records())]))
         # settings: qiyam switch and tone import
+        adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP')
+        adb('shell', 'wm', 'dismiss-keyguard')
+        relaunch()
         open_settings_tab()
         tap_scroll('تفعيل قيام الليل', exact=True); time.sleep(2)
         shot('34_qiyam_on.png')
