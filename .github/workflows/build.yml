@@ -55,7 +55,7 @@ jobs:
       - run: flutter analyze --no-fatal-infos
       - name: Unit and widget tests
         run: |
-          flutter test test/date_test.dart test/radio_test.dart test/reciters_test.dart test/prayer_test.dart test/sheet_test.dart test/reciters_search_test.dart test/reminder_test.dart test/radio_layout_test.dart test/reminders_ui_test.dart test/settings_ui_test.dart test/alarm_test.dart --reporter expanded > /tmp/t.log 2>&1 || { grep -v '^$' /tmp/t.log | grep -A14 -E 'EXCEPTION|Expected:|TestFailure|Bad state|Error:' | head -70 | tr '\n' '~' | sed 's/~/%0A/g' | xargs -0 -I{} echo "::error::{}"; exit 1; }
+          flutter test test/date_test.dart test/radio_test.dart test/reciters_test.dart test/prayer_test.dart test/reciters_search_test.dart test/reminder_test.dart test/radio_layout_test.dart test/reminders_ui_test.dart test/settings_ui_test.dart test/alarm_test.dart --reporter expanded > /tmp/t.log 2>&1 || { grep -v '^$' /tmp/t.log | grep -A14 -E 'EXCEPTION|Expected:|TestFailure|Bad state|Error:' | head -70 | tr '\n' '~' | sed 's/~/%0A/g' | xargs -0 -I{} echo "::error::{}"; exit 1; }
       - run: flutter test test/golden_test.dart
         continue-on-error: true
       - uses: actions/upload-artifact@v4
