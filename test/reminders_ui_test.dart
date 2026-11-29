@@ -17,6 +17,13 @@ void main() {
           ByteData.view(File('assets/fonts/NotoSansArabic-$f.ttf').readAsBytesSync().buffer)));
     }
     await l.load();
+    final root = Platform.environment['FLUTTER_ROOT'] ?? '${Platform.environment['HOME']}/sdk/flutter';
+    final mi = File('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+    if (mi.existsSync()) {
+      final m = FontLoader('MaterialIcons')
+        ..addFont(Future.value(ByteData.view(mi.readAsBytesSync().buffer)));
+      await m.load();
+    }
     tester.view.physicalSize = const Size(720, 3000);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
