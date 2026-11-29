@@ -1,4 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+/// Asks the app shell to open a tab (the value is the tab number).
+final ValueNotifier<int> kTabRequest = ValueNotifier<int>(-1);
 
 class AppColors {
   static const gold = Color(0xFFF2CF6B);
