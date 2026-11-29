@@ -485,7 +485,7 @@ try:
     tap('تراجع'); time.sleep(1)
     checks.append(('water in-app: after undo', [n[0] for n in nodes(ui()) if 'من' in n[0] and 'أكواب' in n[0]][:3]))
     shot('24_water_goal2.png')
-    for _ti, kind_label in enumerate(('جرّب آية', 'جرّب ذكر', 'جرّب دعاء', 'جرّب آية')):
+    for _ti, kind_label in enumerate(('جرّب آية', 'جرّب ذكر', 'جرّب دعاء')):
         swipe_up(); swipe_up()
         if tap(kind_label):
             time.sleep(10)
