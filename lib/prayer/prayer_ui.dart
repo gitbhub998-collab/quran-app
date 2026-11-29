@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import '../date_text.dart';
 import '../theme.dart';
 import 'calc.dart';
-import 'cities.dart';
 import 'service.dart';
 import 'settings.dart';
 
@@ -36,7 +35,6 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
   String? _error;
   bool _busy = false;
   bool _started = false;
-  int _scheduled = -1;
 
   @override
   void initState() {
@@ -88,8 +86,7 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
   }
 
   Future<void> _reschedule() async {
-    final n = await PrayerService.shared.scheduleAll(_s);
-    if (mounted) setState(() => _scheduled = n);
+    await PrayerService.shared.scheduleAll(_s);
   }
 
   Future<void> _locate() async {
@@ -106,20 +103,10 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
     });
   }
 
-  void _openSettings({bool pickCity = false}) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.emeraldMid,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (_) => _SettingsSheet(
-        locate: _locate,
-        startOnCities: pickCity,
-        scheduled: _scheduled,
-      ),
-    );
+  /// The place and method choices live in the Settings tab.
+  void _openSettings() {
+    kTabRequest.value = -1;
+    kTabRequest.value = 4;
   }
 
   @override
@@ -264,7 +251,7 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
             runSpacing: 10,
             children: [
               _pill('استخدم موقعي', _busy ? null : _locate, filled: true),
-              _pill('اختر مدينة', () => _openSettings(pickCity: true)),
+              _pill('اختر مدينة', () => _openSettings()),
             ],
           ),
         ],
@@ -460,175 +447,6 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
           ],
         ),
       ),
-    );
-  }
-}
-
-class _SettingsSheet extends StatefulWidget {
-  const _SettingsSheet({required this.locate, required this.startOnCities, required this.scheduled});
-  final Future<void> Function() locate;
-  final bool startOnCities;
-  final int scheduled;
-
-  @override
-  State<_SettingsSheet> createState() => _SettingsSheetState();
-}
-
-class _SettingsSheetState extends State<_SettingsSheet> {
-  final _s = PrayerSettings.shared;
-  late bool _cities = widget.startOnCities;
-  String _note = '';
-
-  @override
-  void initState() {
-    super.initState();
-    _s.addListener(_r);
-  }
-
-  @override
-  void dispose() {
-    _s.removeListener(_r);
-    super.dispose();
-  }
-
-  void _r() {
-    if (mounted) setState(() {});
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final h = MediaQuery.of(context).size.height * 0.82;
-    return SizedBox(
-      height: h,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
-          child: _cities ? _cityList() : _main(),
-        ),
-      ),
-    );
-  }
-
-  Widget _title(String t) => Padding(
-        padding: const EdgeInsets.only(top: 14, bottom: 8),
-        child: Text(t, style: const TextStyle(color: AppColors.gold, fontSize: 18, fontWeight: FontWeight.w800)),
-      );
-
-  Widget _tile(String label, {String? sub, VoidCallback? onTap, Widget? trailing, bool selected = false}) {
-    return Semantics(
-      button: true,
-      label: label,
-      selected: selected,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: ExcludeSemantics(
-          child: Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: selected ? AppColors.gold.withValues(alpha: 0.16) : Colors.white.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: selected ? AppColors.gold : AppColors.gold.withValues(alpha: 0.18)),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(label, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                      if (sub != null)
-                        Text(sub, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
-                    ],
-                  ),
-                ),
-                if (trailing != null) trailing,
-                if (selected) const Icon(Icons.check_circle_rounded, color: AppColors.gold),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _main() {
-    return ListView(
-      children: [
-        const Text('الموقع والإعدادات',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
-        _title('الموقع'),
-        _tile('استخدام موقعي الحالي',
-            sub: _s.hasPlace && _s.fromGps ? 'الحالي: ${_s.placeName}' : null, onTap: () async {
-          setState(() => _note = 'جارٍ تحديد الموقع…');
-          await widget.locate();
-          if (mounted) setState(() => _note = _s.fromGps ? 'تم تحديث موقعك' : 'تعذّر تحديد الموقع');
-        }),
-        _tile('اختيار مدينة',
-            sub: _s.hasPlace && !_s.fromGps ? 'الحالية: ${_s.placeName}' : null,
-            onTap: () => setState(() => _cities = true)),
-        if (_note.isNotEmpty)
-          Text(_note, style: const TextStyle(color: AppColors.muted, fontSize: 14)),
-        _title('طريقة الحساب'),
-        _tile('تلقائي حسب الموقع',
-            sub: _s.hasPlace ? defaultMethodFor(_s.lat!, _s.lon!).nameAr : null,
-            selected: _s.methodId == null,
-            onTap: () => _s.setMethod(null)),
-        for (final m in kMethods)
-          _tile(m.nameAr, selected: _s.methodId == m.id, onTap: () => _s.setMethod(m.id)),
-        _title('التنبيهات'),
-        _tile('تنبيه قبل الصلاة بعشر دقائق',
-            selected: _s.preAlert, onTap: () => _s.setPreAlert(!_s.preAlert)),
-        _tile('تجربة التنبيه', sub: 'يصلك إشعار بعد ثوانٍ، حتى لو أغلقت التطبيق', onTap: () async {
-          await PrayerService.shared.askNotificationPermission();
-          await PrayerService.shared.testAlert(_s);
-          if (mounted) setState(() => _note = 'سيصلك التنبيه بعد ١٠ ثوانٍ');
-        }),
-        if (widget.scheduled >= 0)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text('تنبيهات مجدولة للأيام القادمة: ${toArabicDigits(widget.scheduled)}',
-                style: const TextStyle(color: AppColors.muted, fontSize: 13)),
-          ),
-        const SizedBox(height: 16),
-      ],
-    );
-  }
-
-  Widget _cityList() {
-    String? last;
-    final items = <Widget>[];
-    for (final c in kCities) {
-      if (c.country != last) {
-        items.add(_title(c.country));
-        last = c.country;
-      }
-      items.add(_tile(c.name,
-          selected: _s.hasPlace && !_s.fromGps && _s.placeName == c.name,
-          onTap: () async {
-        await _s.setPlace(c.lat, c.lon, c.name, gps: false);
-        if (mounted) Navigator.of(context).pop();
-      }));
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const Expanded(child: Text('اختر مدينتك', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800))),
-            Semantics(
-              button: true,
-              label: 'رجوع',
-              child: IconButton(
-                onPressed: () => setState(() => _cities = false),
-                icon: const Icon(Icons.arrow_forward_rounded, color: AppColors.gold),
-              ),
-            ),
-          ],
-        ),
-        Expanded(child: ListView(children: items)),
-      ],
     );
   }
 }
