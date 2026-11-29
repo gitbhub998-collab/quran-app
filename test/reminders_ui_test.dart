@@ -62,5 +62,36 @@ void main() {
       Directory('build/ui').createSync(recursive: true);
       File('build/ui/reminders.png').writeAsBytesSync(d!.buffer.asUint8List());
     });
+    // reset: cancel keeps the count, confirm clears it, undo still floors at 0
+    final n = s.todayCount;
+    expect(n, greaterThan(0));
+    await tester.tap(find.bySemanticsLabel('إعادة ضبط'));
+    await tester.pumpAndSettle();
+    expect(find.text('إعادة ضبط العداد'), findsOneWidget);
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.bySemanticsLabel('إلغاء')));
+    await tester.pumpAndSettle();
+    expect(s.todayCount, n);
+    await tester.tap(find.bySemanticsLabel('إعادة ضبط'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.bySemanticsLabel('إعادة ضبط')));
+    await tester.pumpAndSettle();
+    expect(s.todayCount, 0);
+    expect(find.bySemanticsLabel('إعادة ضبط'), findsNothing);
+    await tester.tap(find.bySemanticsLabel('تراجع'));
+    await tester.pump();
+    expect(s.todayCount, 0);
+    // past the goal: still counts, shows the goal state, reset works
+    for (var i = 0; i < s.waterGoal + 2; i++) {
+      await tester.tap(find.bySemanticsLabel('شربت كوب'));
+    }
+    await tester.pump();
+    expect(s.todayCount, s.waterGoal + 2);
+    expect(find.text('وصلت لهدفك اليوم'), findsOneWidget);
+    await tester.runAsync(() async {
+      final b = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final img = await b.toImage(pixelRatio: 1);
+      final d2 = await img.toByteData(format: ui.ImageByteFormat.png);
+      File('build/ui/reminders_goal.png').writeAsBytesSync(d2!.buffer.asUint8List());
+    });
   });
 }
