@@ -7,6 +7,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../alarm/alarm.dart';
 import 'card_renderer.dart';
 import 'content.dart';
 import 'hub.dart';
@@ -24,8 +25,11 @@ class ReminderService {
   ReminderService._();
   static final ReminderService shared = ReminderService._();
 
-  static const _slots = 36;
-  static const _waterSlots = 24;
+  // About three days of verses and five of water at the usual intervals. The
+  // app refills them whenever it opens; this only has to bridge days of not
+  // opening it. Test builds keep the short batch so the emulator run is fast.
+  static int get _slots => kTestIntervalSeconds > 0 ? 36 : 60;
+  static int get _waterSlots => kTestIntervalSeconds > 0 ? 24 : 72;
   static const _version = 'v2';
   bool _busy = false;
   bool _again = false;
@@ -121,6 +125,17 @@ class ReminderService {
         await NotificationHub.zoned(kRotationBase + (seq % 900), title, e.text, times[i],
             NotificationHub.rotationDetails(pic, title, e.text, e.source, inline: i < 4));
         saved.add([seq, times[i].millisecondsSinceEpoch]);
+      }
+      // The last thing in the batch: a plain note so the reminders never stop
+      // silently. Opening the app renews everything.
+      if (times.isNotEmpty && kTestIntervalSeconds == 0) {
+        await AlarmService.ensureBasicChannels();
+        await NotificationHub.zoned(
+            kRotationBase + 950,
+            'تجديد التذكيرات',
+            'افتح واستقم مرة واحدة لتستمر التذكيرات',
+            times.last.add(Duration(seconds: s.intervalSec)),
+            AlarmService.plainDetails(kUserChannel, 'تذكيراتي'));
       }
       await prefs.setInt('rm_next_seq', next);
       await prefs.setString('rm_slots', jsonEncode(saved));
