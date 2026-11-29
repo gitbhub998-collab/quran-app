@@ -4,6 +4,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../reminders/hub.dart';
 import 'calc.dart';
 import 'cities.dart';
 import 'settings.dart';
@@ -68,16 +69,14 @@ class PrayerService {
   PrayerService._();
   static final PrayerService shared = PrayerService._();
 
-  final FlutterLocalNotificationsPlugin _n = FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _n = NotificationHub.plugin;
   bool _ready = false;
   static const _channelId = 'wastaqim_prayer_v1';
   static const _days = 10;
 
   Future<void> init() async {
     if (_ready) return;
-    await _n.initialize(const InitializationSettings(
-      android: AndroidInitializationSettings('ic_stat_radio'),
-    ));
+    await NotificationHub.init();
     final a = _n.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
     await a?.createNotificationChannel(const AndroidNotificationChannel(
@@ -122,7 +121,10 @@ class PrayerService {
   /// replaces everything it scheduled before.
   Future<int> scheduleAll(PrayerSettings s) async {
     await init();
-    await _n.cancelAll();
+    // Only the prayer alerts: the reminders and water use other ids.
+    for (final p in await _n.pendingNotificationRequests()) {
+      if (p.id >= 1000 && p.id < 2000) await _n.cancel(p.id);
+    }
     if (!s.hasPlace) return 0;
     final a = _n.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
