@@ -168,8 +168,14 @@ class _RemindersScreenState extends State<RemindersScreen> with WidgetsBindingOb
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
                   children: [
-                    Text('${arDigits(count)} / ${arDigits(goal)}',
-                        style: const TextStyle(color: kGold, fontSize: 46, fontWeight: FontWeight.w800)),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text('${arDigits(count)} / ${arDigits(goal)}',
+                            style: const TextStyle(color: kGold, fontSize: 46, fontWeight: FontWeight.w800)),
+                      ),
+                    ),
                     const SizedBox(width: 10),
                     const Text('أكواب', style: TextStyle(color: AppColors.muted, fontSize: 22)),
                   ],
