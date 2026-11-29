@@ -533,6 +533,20 @@ try:
     shot('26_water_goal_reached.png')
     checks.append(('goal reached (goal is 2): posted', ['%s | %s | %s' % x for x in posted()][-4:]))
     adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
+    # all 14 photo cards, rendered by the app itself on this emulator
+    try:
+        relaunch(); open_reminders()
+        for _i in range(6):
+            swipe_up()
+        if tap_any('عرض كل البطاقات', exact=True):
+            time.sleep(6)
+            shot('28_all_14_cards.png')
+            checks.append(('all 14 cards screen opened (see 28_all_14_cards.png)', ['yes']))
+            adb('shell', 'input', 'keyevent', '4'); time.sleep(1)
+        else:
+            checks.append(('all 14 cards screen opened', ['button NOT FOUND']))
+    except Exception as ex:
+        checks.append(('all 14 cards screen', ['error %s' % ex]))
     # the in-app count follows the notification button
     relaunch(); open_reminders()
     for _i in range(3):
