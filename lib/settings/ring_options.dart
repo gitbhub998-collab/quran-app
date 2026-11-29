@@ -70,9 +70,9 @@ class _RingOptionsState extends State<RingOptions> {
         name = 'wq_test_tone.wav';
       } else {
         final r = await FilePicker.pickFiles(type: FileType.audio);
-        if (r == null || r.files.isEmpty || r.files.first.path == null) return;
-        path = r.files.first.path;
-        name = r.files.first.name;
+        if (r.isEmpty || r.first.path == null) return;
+        path = r.first.path;
+        name = r.first.name;
       }
       final uri = await _toneChannel.invokeMethod<String>('import', {'path': path, 'name': name});
       if (uri == null || uri.isEmpty) throw Exception('no uri');
