@@ -91,10 +91,14 @@ class ReciterAvatar extends StatelessWidget {
             : Container(
                 color: AppColors.emeraldMid,
                 alignment: Alignment.center,
-                child: Icon(
-                  Icons.person_rounded,
-                  color: AppColors.gold,
-                  size: size * 0.55,
+                child: Text(
+                  reciter.name.substring(0, 1),
+                  style: TextStyle(
+                    color: AppColors.gold,
+                    fontSize: size * 0.5,
+                    fontWeight: FontWeight.w800,
+                    height: 1.2,
+                  ),
                 ),
               ),
       ),
@@ -156,10 +160,14 @@ class ArchAvatar extends StatelessWidget {
                 height: height,
               )
             : Center(
-                child: Icon(
-                  Icons.person_rounded,
-                  color: AppColors.gold,
-                  size: width * 0.55,
+                child: Text(
+                  reciter.name.substring(0, 1),
+                  style: TextStyle(
+                    color: AppColors.gold,
+                    fontSize: width * 0.5,
+                    fontWeight: FontWeight.w800,
+                    height: 1.2,
+                  ),
                 ),
               ),
       ),
@@ -276,14 +284,6 @@ class _RecitersHomeState extends State<RecitersHome> {
                     ),
                   ),
                 ),
-                _circleButton(Icons.info_outline_rounded, 'حقوق الصور', () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const PhotoCreditsPage(),
-                    ),
-                  );
-                }),
-                const SizedBox(width: 10),
                 _circleButton(Icons.search_rounded, 'بحث عن قارئ', () {
                   setState(() {
                     _searching = !_searching;
@@ -583,141 +583,6 @@ class _RecitersHomeState extends State<RecitersHome> {
           const SizedBox(width: 8),
           _playCircle(r, 42),
         ],
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------- photo credits
-
-/// Who made each reciter photo and under which license (all from Wikimedia Commons).
-const List<(String, String)> kPhotoCredits = [
-  ('عبدالباسط عبدالصمد', 'مشاع عام، مؤلف غير معروف'),
-  ('الحصري', 'مشاع عام، صورة ذاتية من رافعها'),
-  ('المنشاوي', 'مشاع عام في مصر'),
-  ('مصطفى إسماعيل', 'مشاع عام في مصر'),
-  ('محمد رفعت', 'مشاع عام في مصر'),
-  ('كامل يوسف البهتيمي', 'مشاع عام، مؤلف غير معروف'),
-  ('أحمد عامر', 'المشاع الإبداعي، نسب المصنف ٤٫٠، مؤلف غير معروف'),
-  (
-    'أحمد نعينع',
-    'المشاع الإبداعي، نسب المصنف والترخيص بالمثل ٤٫٠، رفعها صاحب الحساب على كومنز',
-  ),
-  (
-    'علي جابر',
-    'المشاع الإبداعي، نسب المصنف والترخيص بالمثل ٣٫٠، مؤلف غير معروف',
-  ),
-  (
-    'السديس',
-    'ترخيص الحكومة الهندية للبيانات المفتوحة، مكتب رئيس الوزراء الهندي',
-  ),
-  ('ماهر المعيقلي', 'إهداء للمشاع العام'),
-];
-
-class PhotoCreditsPage extends StatelessWidget {
-  const PhotoCreditsPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: AppBackground(
-        child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-            children: [
-              Row(
-                children: [
-                  Semantics(
-                    button: true,
-                    label: 'رجوع',
-                    child: GestureDetector(
-                      onTap: () => Navigator.of(context).pop(),
-                      child: Container(
-                        width: 46,
-                        height: 46,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.goldDeep),
-                        ),
-                        child: const ExcludeSemantics(
-                          child: Icon(
-                            Icons.arrow_back_rounded,
-                            color: AppColors.gold,
-                            size: 24,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  const Expanded(
-                    child: Text(
-                      'حقوق الصور',
-                      style: TextStyle(
-                        color: AppColors.gold,
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              const Text(
-                'صور القرّاء من موقع ويكيميديا كومنز، وهي مرخّصة للاستخدام كما يلي.',
-                style: TextStyle(
-                  color: AppColors.muted,
-                  fontSize: 15,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 12),
-              for (final c in kPhotoCredits)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: AppColors.gold.withValues(alpha: 0.18),
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        c.$1,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        c.$2,
-                        style: const TextStyle(
-                          color: AppColors.muted,
-                          fontSize: 14,
-                          height: 1.4,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              const SizedBox(height: 6),
-              const Text(
-                'محمد أيوب وزكي داغستاني: لا توجد صورة مرخّصة، لذلك لا تظهر لهما صورة.',
-                style: TextStyle(
-                  color: AppColors.muted,
-                  fontSize: 14,
-                  height: 1.5,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
