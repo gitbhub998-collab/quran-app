@@ -7,6 +7,10 @@ import 'package:flutter/services.dart';
 import 'settings.dart';
 
 const double kCardW = 720, kCardH = 375;
+// The picture is drawn on the 720x375 layout and saved smaller, so it fits a
+// notification and stays light; the text scales with it and stays clear.
+const double kOutW = 600, kOutH = 313;
+const double _k = kOutW / kCardW;
 
 class CardLook {
   const CardLook(this.asset, this.ay, this.top, this.bottom, [this.ax = 0]);
@@ -79,7 +83,8 @@ class CardRenderer {
   }
 
   static Future<ui.Canvas> _base(ui.PictureRecorder rec, CardLook look) async {
-    final c = ui.Canvas(rec, const ui.Rect.fromLTWH(0, 0, kCardW, kCardH));
+    final c = ui.Canvas(rec, const ui.Rect.fromLTWH(0, 0, kOutW, kOutH));
+    c.scale(_k, _k);
     final img = await _photo(look.asset);
     final iw = img.width.toDouble(), ih = img.height.toDouble();
     final s = (kCardW / iw) > (kCardH / ih) ? kCardW / iw : kCardH / ih;
@@ -101,7 +106,7 @@ class CardRenderer {
   }
 
   static Future<Uint8List> _finish(ui.PictureRecorder rec) async {
-    final img = await rec.endRecording().toImage(kCardW.toInt(), kCardH.toInt());
+    final img = await rec.endRecording().toImage(kOutW.toInt(), kOutH.toInt());
     final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
     return bytes!.buffer.asUint8List();
   }
