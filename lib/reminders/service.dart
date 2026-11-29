@@ -87,7 +87,7 @@ class ReminderService {
 
     // ---- verse / dhikr / dua
     await _cancelRange(kRotationBase, kRotationBase + 999);
-    if (s.enabled) {
+    if (s.enabled && s.kinds.any((k) => k)) {
       var next = prefs.getInt('rm_next_seq') ?? 0;
       final old = (jsonDecode(prefs.getString('rm_slots') ?? '[]') as List).cast<List>();
       for (final o in old) {
@@ -104,8 +104,13 @@ class ReminderService {
         count: _slots,
       );
       final saved = <List<int>>[];
+      var cursor = next;
       for (var i = 0; i < times.length; i++) {
-        final seq = next + i;
+        while (!s.kinds[cursor % 3]) {
+          cursor++;
+        }
+        final seq = cursor;
+        cursor++;
         final r = rotationFor(seq);
         final e = entryFor(r);
         final title = kKindTitles[r.kind];
