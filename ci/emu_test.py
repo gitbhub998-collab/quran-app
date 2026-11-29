@@ -377,6 +377,11 @@ def swipe_up():
 SW = int((re.findall(r'(\d+)x\d+', adb('shell', 'wm', 'size')) or ['320'])[-1])
 try:
     # -- radio layout: same place with and without the Quran mini player
+    relaunch()
+    tap('القرّاء', exact=True); time.sleep(3)
+    tap('مصر', exact=False); time.sleep(2)
+    tap('القارئ كامل يوسف البهتيمي', exact=True); time.sleep(3)
+    tap('ابدأ من', exact=False); time.sleep(8)
     back_to_tabs()
     tap('الإذاعة', exact=True); time.sleep(3)
     r_with = rects()
@@ -454,6 +459,10 @@ try:
     for _i in range(6):
         tap('إنقاص الهدف'); time.sleep(0.5)
     checks.append(('water goal after 6 minus taps', [n[0] for n in nodes(ui()) if 'أكواب' in n[0]][:4]))
+    for _i in range(2):
+        if not any(n[0] == 'شربت كوب' for n in nodes(ui())):
+            swipe_up()
+    shot('24_water_before_drink.png')
     tap('شربت كوب'); time.sleep(1)
     checks.append(('water in-app: after one cup', [n[0] for n in nodes(ui()) if 'من' in n[0] and 'أكواب' in n[0]][:3]))
     tap('تراجع'); time.sleep(1)
@@ -465,6 +474,9 @@ try:
             time.sleep(10)
             adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
             shot('25_test_%s.png' % kind_label.split()[-1])
+            if tap_any('Expand', exact=False):
+                time.sleep(2)
+                shot('25b_expanded_%s.png' % kind_label.split()[-1])
             checks.append(('test button %s: posted' % kind_label, ['%s | %s | %s' % x for x in posted()][-3:]))
             adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
     # water notification with its two buttons
@@ -472,6 +484,9 @@ try:
     tap('جرّب الماء'); time.sleep(10)
     adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
     shot('26_water_notification.png')
+    if tap_any('Expand', exact=False):
+        time.sleep(2)
+        shot('26b_water_expanded.png')
     xmlw = ui()
     checks.append(('water notification buttons visible', [l for l in ('شربت', 'ذكّرني بعد') if l in xmlw]))
     tap_any('شربت', exact=True); time.sleep(4)
