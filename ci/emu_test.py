@@ -547,6 +547,22 @@ try:
     tap('تراجع'); time.sleep(1)
     checks.append(('water in-app: after undo', [n[0] for n in nodes(ui()) if 'من' in n[0] and 'أكواب' in n[0]][:3]))
     shot('24_water_goal2.png')
+    # reset button (Belal's request): drink 2, cancel keeps, confirm clears
+    def _cups():
+        return [n[0] for n in nodes(ui()) if 'من' in n[0] and 'أكواب' in n[0]][:3]
+    tap('شربت كوب'); time.sleep(1); tap('شربت كوب'); time.sleep(1)
+    checks.append(('water reset: after two cups', _cups()))
+    shot('26_water_reset_button.png')
+    tap('إعادة ضبط', exact=True); time.sleep(1.5)
+    shot('26_water_reset_dialog.png')
+    tap('إلغاء', exact=True); time.sleep(1)
+    checks.append(('water reset: after cancel (count must stay)', _cups()))
+    tap('إعادة ضبط', exact=True); time.sleep(1.5)
+    _n = len([x for x in nodes(ui()) if x[0] == 'إعادة ضبط'])
+    tap('إعادة ضبط', exact=True, pick=max(_n - 1, 0)); time.sleep(1.5)
+    checks.append(('water reset: after confirm (count must be 0)', _cups()))
+    checks.append(('water reset: button hidden at 0', ['yes' if not any(x[0] == 'إعادة ضبط' for x in nodes(ui())) else 'NO']))
+    shot('26_water_after_reset.png')
     for _ti, kind_label in enumerate(('جرّب آية', 'جرّب ذكر', 'جرّب دعاء')):
         swipe_up(); swipe_up()
         if tap(kind_label):
