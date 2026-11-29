@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import 'card_renderer.dart';
 import 'service.dart';
 import 'settings.dart';
 
@@ -69,6 +71,29 @@ class _RemindersScreenState extends State<RemindersScreen> with WidgetsBindingOb
     await ReminderService.shared.askPermission();
     await ReminderService.shared.testNow(kind);
     if (mounted) setState(() => _note = 'سيصلك $what بعد ٦ ثوان');
+  }
+
+  Future<void> _showAllCards() async {
+    final imgs = <Uint8List>[];
+    for (final look in kLooks) {
+      imgs.add(await CardRenderer.text(
+          look: look, title: 'ذكر', body: 'سبحان الله وبحمده', source: 'صحيح البخاري'));
+    }
+    if (!mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => Scaffold(
+        backgroundColor: Colors.black,
+        body: SafeArea(
+          child: GridView.count(
+            crossAxisCount: 2,
+            childAspectRatio: kCardW / kCardH,
+            mainAxisSpacing: 2,
+            crossAxisSpacing: 2,
+            children: [for (final b in imgs) Image.memory(b, fit: BoxFit.cover)],
+          ),
+        ),
+      ),
+    ));
   }
 
   // ------------------------------------------------------------ pieces
@@ -390,6 +415,8 @@ class _RemindersScreenState extends State<RemindersScreen> with WidgetsBindingOb
                 _button('جرّب ذكر', () => _test(1, 'ذكر')),
                 _button('جرّب دعاء', () => _test(2, 'دعاء')),
                 _button('جرّب الماء', () => _test(3, 'تذكير الماء')),
+                // only in the test copy used by the automatic emulator test
+                if (kTestIntervalSeconds > 0) _button('عرض كل البطاقات', _showAllCards),
               ]),
               if (_note != null)
                 Padding(
