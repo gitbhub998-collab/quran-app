@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/reminders/reminders_ui.dart';
 import 'package:quran_app/reminders/settings.dart';
+import 'package:quran_app/setup_screen.dart';
 import 'package:quran_app/theme.dart';
 
 Future<void> loadFonts() async {
@@ -59,8 +60,8 @@ void main() {
       final b = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
       final img = await b.toImage(pixelRatio: 1);
       final d = await img.toByteData(format: ui.ImageByteFormat.png);
-      Directory('build/ui').createSync(recursive: true);
-      File('build/ui/reminders.png').writeAsBytesSync(d!.buffer.asUint8List());
+      Directory('build/cards').createSync(recursive: true);
+      File('build/cards/ui_reminders.png').writeAsBytesSync(d!.buffer.asUint8List());
     });
     // reset: cancel keeps the count, confirm clears it, undo still floors at 0
     final n = s.todayCount;
@@ -91,7 +92,34 @@ void main() {
       final b = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
       final img = await b.toImage(pixelRatio: 1);
       final d2 = await img.toByteData(format: ui.ImageByteFormat.png);
-      File('build/ui/reminders_goal.png').writeAsBytesSync(d2!.buffer.asUint8List());
+      File('build/cards/ui_reminders_goal.png').writeAsBytesSync(d2!.buffer.asUint8List());
+    });
+  });
+
+  testWidgets('first-run setup screen: three permissions, skip button', (tester) async {
+    await loadFonts();
+    tester.view.physicalSize = const Size(780, 1500);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    final key = GlobalKey();
+    await tester.pumpWidget(MaterialApp(
+      theme: buildTheme(),
+      builder: (ctx, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
+      home: RepaintBoundary(key: key, child: const SetupScreen(preview: true)),
+    ));
+    await tester.pump();
+    expect(find.text('تجهيز التذكيرات'), findsOneWidget);
+    expect(find.text('الإشعارات'), findsOneWidget);
+    expect(find.text('تنبيه في الوقت بالضبط'), findsOneWidget);
+    expect(find.text('استثناء البطارية'), findsOneWidget);
+    expect(find.bySemanticsLabel('السماح بالإشعارات'), findsOneWidget);
+    expect(find.bySemanticsLabel('تخطي الآن'), findsOneWidget);
+    await tester.runAsync(() async {
+      final b = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final img = await b.toImage(pixelRatio: 1);
+      final d = await img.toByteData(format: ui.ImageByteFormat.png);
+      Directory('build/cards').createSync(recursive: true);
+      File('build/cards/ui_setup.png').writeAsBytesSync(d!.buffer.asUint8List());
     });
   });
 }
