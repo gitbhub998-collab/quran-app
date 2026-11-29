@@ -380,8 +380,8 @@ try:
     relaunch()
     tap('القرّاء', exact=True); time.sleep(3)
     tap('مصر', exact=False); time.sleep(2)
-    tap('القارئ كامل يوسف البهتيمي', exact=True); time.sleep(3)
-    tap('ابدأ من', exact=False); time.sleep(8)
+    tap('تشغيل الحصري', exact=True); time.sleep(8)
+    shot('21_after_play_tap.png')
     back_to_tabs()
     tap('الإذاعة', exact=True); time.sleep(3)
     r_with = rects()
@@ -459,9 +459,9 @@ try:
     for _i in range(6):
         tap('إنقاص الهدف'); time.sleep(0.5)
     checks.append(('water goal after 6 minus taps', [n[0] for n in nodes(ui()) if 'أكواب' in n[0]][:4]))
-    for _i in range(2):
+    for _i in range(3):
         if not any(n[0] == 'شربت كوب' for n in nodes(ui())):
-            swipe_up()
+            adb('shell', 'input', 'swipe', '160', '200', '160', '420', '300'); time.sleep(1)
     shot('24_water_before_drink.png')
     tap('شربت كوب'); time.sleep(1)
     checks.append(('water in-app: after one cup', [n[0] for n in nodes(ui()) if 'من' in n[0] and 'أكواب' in n[0]][:3]))
