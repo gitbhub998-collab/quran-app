@@ -15,7 +15,18 @@ import 'stations.dart';
 const int kTestSleepSeconds = int.fromEnvironment('TEST_SLEEP_SECONDS');
 
 class RadioScreen extends StatefulWidget {
-  const RadioScreen({super.key, this.controller, this.onShare, this.onTimer, this.dateText});
+  const RadioScreen({
+    super.key,
+    this.controller,
+    this.onShare,
+    this.onTimer,
+    this.dateText,
+    this.bottomReserve = 0,
+  });
+
+  /// Space always kept free at the bottom (for the Quran mini player), so the
+  /// page looks the same whether or not the mini player is showing.
+  final double bottomReserve;
 
   /// Gregorian and Hijri date line shown under the header.
   final String? dateText;
@@ -253,7 +264,8 @@ class _RadioScreenState extends State<RadioScreen>
   Widget build(BuildContext context) {
     final st = _c.station;
     return Scaffold(
-      body: Container(
+      body: SizedBox.expand(
+        child: Container(
         decoration: const BoxDecoration(
           gradient: RadialGradient(
             center: Alignment(0, -1),
@@ -271,8 +283,10 @@ class _RadioScreenState extends State<RadioScreen>
                   // Everything stays on screen: on a short screen the whole
                   // page scales down a little instead of hiding the buttons.
                   return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: FittedBox(
+                    padding: EdgeInsets.fromLTRB(20, 0, 20, widget.bottomReserve),
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.topCenter,
                       child: SizedBox(
@@ -296,12 +310,14 @@ class _RadioScreenState extends State<RadioScreen>
                         ),
                       ),
                     ),
+                    ),
                   );
                 },
               ),
             ),
           ],
         ),
+      ),
       ),
     );
   }
