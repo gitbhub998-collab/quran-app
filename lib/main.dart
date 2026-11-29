@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
+import 'alarm/alarm.dart';
 import 'radio/radio_controller.dart';
 import 'reciters/quran_controller.dart';
 import 'reminders/service.dart';
@@ -58,6 +59,7 @@ Future<void> main() async {
   runApp(const QuranApp());
   // Keep the reminders scheduled (also after the app was closed for days).
   unawaited(ReminderService.shared.reschedule());
+  unawaited(AlarmService.rescheduleAll());
 }
 
 class QuranApp extends StatelessWidget {
