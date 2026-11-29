@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -9,6 +10,7 @@ import 'package:just_audio_background/just_audio_background.dart';
 
 import 'radio/radio_controller.dart';
 import 'reciters/quran_controller.dart';
+import 'reminders/service.dart';
 import 'shell.dart';
 import 'theme.dart';
 
@@ -74,6 +76,8 @@ Future<void> main() async {
     systemNavigationBarIconBrightness: Brightness.light,
   ));
   runApp(const QuranApp());
+  // Keep the reminders scheduled (also after the app was closed for days).
+  unawaited(ReminderService.shared.reschedule());
 }
 
 class QuranApp extends StatelessWidget {
