@@ -57,16 +57,10 @@ class NotificationHub {
     }
   }
 
-  /// The nearest alarms carry the picture itself, so nothing has to read a file
-  /// when they fire. The far ones use the file path, to keep the saved list small.
-  static AndroidBitmap<Object> _bitmap(String path, bool inline) {
-    if (inline) {
-      try {
-        return ByteArrayAndroidBitmap(File(path).readAsBytesSync());
-      } catch (_) {}
-    }
-    return FilePathAndroidBitmap(path);
-  }
+  /// The picture is always passed by file path: passing the picture bytes made
+  /// the scheduling call too big for Android (TransactionTooLarge), so [inline]
+  /// is kept only so the callers stay as they are and is ignored.
+  static AndroidBitmap<Object> _bitmap(String path, bool inline) => FilePathAndroidBitmap(path);
 
   static Future<AndroidScheduleMode> scheduleMode() async {
     final a = plugin.resolvePlatformSpecificImplementation<
