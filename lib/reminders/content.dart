@@ -12,11 +12,14 @@ class Entry {
   final bool quran;
 }
 
-/// Verse text as drawn on cards: brackets, and each verse number becomes the
-/// verse-end ornament (the font draws the number inside it).
+const String kAyahOpen = '\uFD3F', kAyahClose = '\uFD3E';
+
+/// Verse text as drawn on cards: each verse number becomes the verse-end
+/// ornament (the font draws the number inside it). The caller adds the
+/// brackets around it, in a font that has them.
 String ayahDisplay(String text) {
   final marked = text.replaceAllMapped(RegExp(r'(^|\s)([٠-٩]{1,3})(?=\s|$)'), (m) => '${m[1]}\u06DD${m[2]}');
-  return '\uFD3F$marked\uFD3E';
+  return marked;
 }
 
 
