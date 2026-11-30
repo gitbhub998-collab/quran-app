@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart' show Alignment;
 import 'package:flutter/services.dart';
 
+import 'content.dart';
 import 'settings.dart';
 
 const double kCardW = 720, kCardH = 375;
@@ -117,6 +118,7 @@ class CardRenderer {
     required String title,
     required String body,
     required String source,
+    bool quran = false,
   }) async {
     final rec = ui.PictureRecorder();
     final c = await _base(rec, look);
@@ -126,10 +128,14 @@ class CardRenderer {
         family: 'NotoSansArabic', size: 29, color: _gold, weight: ui.FontWeight.w800);
     final src = _para(source, w, family: 'NotoSansArabic', size: 24, color: _gold);
     const room = kCardH - 40;
-    var size = 38.0;
+    var size = quran ? 36.0 : 34.0;
     late ui.Paragraph p;
     while (true) {
-      p = _para(body, w, family: 'AmiriQuran', size: size, color: _cream, height: 1.85);
+      p = _para(quran ? ayahDisplay(body) : body, w,
+          family: quran ? 'KFGQPCHafs' : 'NotoSansArabic',
+          size: size,
+          color: _cream,
+          height: quran ? 1.9 : 1.7);
       final total = t.height + 12 + p.height + 6 + src.height;
       if (total <= room || size <= 20) break;
       size -= 2;
