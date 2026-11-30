@@ -32,7 +32,7 @@ Future<void> loadFonts() async {
 void main() {
   testWidgets('reminders tab: water buttons work, no settings left in it', (tester) async {
     await loadFonts();
-    tester.view.physicalSize = const Size(780, 1700);
+    tester.view.physicalSize = const Size(780, 3400);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     final key = GlobalKey();
