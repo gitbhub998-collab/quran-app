@@ -718,6 +718,24 @@ save('logcat.txt', logcat)
 
 # ---- audio URLs reachable from the runner
 sys.path.insert(0, '.')
+
+# ---- motion: record switching between the tabs and measure frame drops ----
+try:
+    back_to_tabs()
+    adb('shell', 'dumpsys', 'gfxinfo', PKG, 'reset')
+    rec = subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', '14', '--size', '540x1170', '/sdcard/nav.mp4'])
+    time.sleep(1)
+    for lab in ['الصلاة', 'اليوم', 'الإعدادات', 'اليوم', 'الصلاة', 'اليوم']:
+        tap(lab, exact=True)
+        time.sleep(1.6)
+    rec.wait(timeout=40)
+    adb('pull', '/sdcard/nav.mp4', os.path.join(OUT, 'nav.mp4'))
+    g = adb('shell', 'dumpsys', 'gfxinfo', PKG)
+    keep = [l.strip() for l in g.splitlines() if any(k in l for k in ('Total frames rendered', 'Janky frames', '50th percentile', '90th percentile', '95th percentile', '99th percentile'))]
+    checks.append(('tab switching smoothness (emulator, software GPU: real phones are faster)', keep[:6]))
+except Exception as ex:
+    checks.append(('tab switching video', ['error %s' % ex]))
+
 urls = []
 data = open('lib/reciters/data.dart', encoding='utf-8').read()
 for m in re.finditer(r"ReciterData\('([^']+)', '([^']+)', '(\w+)', '([^']+)', '[^']*', \[([^\]]*)\]", data):
