@@ -11,6 +11,8 @@ const double kCardW = 720, kCardH = 375;
 // The picture is drawn on the 720x375 layout and saved smaller, so it fits a
 // notification and stays light; the text scales with it and stays clear.
 const double kOutW = 600, kOutH = 313;
+// Verse, dhikr and dua cards are taller, so they fill the notification.
+const double kTextH = 500, kTextOutH = 417;
 const double _k = kOutW / kCardW;
 
 class CardLook {
@@ -104,22 +106,23 @@ class CardRenderer {
     return b.build()..layout(ui.ParagraphConstraints(width: width));
   }
 
-  static Future<ui.Canvas> _base(ui.PictureRecorder rec, CardLook look) async {
-    final c = ui.Canvas(rec, const ui.Rect.fromLTWH(0, 0, kOutW, kOutH));
+  static Future<ui.Canvas> _base(ui.PictureRecorder rec, CardLook look,
+      {double h = kCardH, double outH = kOutH}) async {
+    final c = ui.Canvas(rec, ui.Rect.fromLTWH(0, 0, kOutW, outH));
     c.scale(_k, _k);
     final img = await _photo(look.asset);
     final iw = img.width.toDouble(), ih = img.height.toDouble();
-    final s = (kCardW / iw) > (kCardH / ih) ? kCardW / iw : kCardH / ih;
+    final s = (kCardW / iw) > (h / ih) ? kCardW / iw : h / ih;
     final dw = iw * s, dh = ih * s;
     final a = Alignment(look.ax, look.ay);
     final dx = (kCardW - dw) * (a.x + 1) / 2;
-    final dy = (kCardH - dh) * (a.y + 1) / 2;
+    final dy = (h - dh) * (a.y + 1) / 2;
     c.drawImageRect(img, ui.Rect.fromLTWH(0, 0, iw, ih),
         ui.Rect.fromLTWH(dx, dy, dw, dh), ui.Paint()..filterQuality = ui.FilterQuality.high);
     c.drawRect(
-      const ui.Rect.fromLTWH(0, 0, kCardW, kCardH),
+      ui.Rect.fromLTWH(0, 0, kCardW, h),
       ui.Paint()
-        ..shader = ui.Gradient.linear(const ui.Offset(0, 0), const ui.Offset(0, kCardH), [
+        ..shader = ui.Gradient.linear(const ui.Offset(0, 0), ui.Offset(0, h), [
           ui.Color.fromRGBO(0, 0, 0, look.top),
           ui.Color.fromRGBO(0, 0, 0, look.bottom),
         ]),
@@ -127,8 +130,8 @@ class CardRenderer {
     return c;
   }
 
-  static Future<Uint8List> _finish(ui.PictureRecorder rec) async {
-    final img = await rec.endRecording().toImage(kOutW.toInt(), kOutH.toInt());
+  static Future<Uint8List> _finish(ui.PictureRecorder rec, [double outH = kOutH]) async {
+    final img = await rec.endRecording().toImage(kOutW.toInt(), outH.toInt());
     final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
     return bytes!.buffer.asUint8List();
   }
@@ -142,14 +145,14 @@ class CardRenderer {
     bool quran = false,
   }) async {
     final rec = ui.PictureRecorder();
-    final c = await _base(rec, look);
-    const pad = 58.0;
+    final c = await _base(rec, look, h: kTextH, outH: kTextOutH);
+    const pad = 44.0;
     const w = kCardW - pad * 2;
     final t = _para(title, w,
-        family: 'NotoSansArabic', size: 29, color: _gold, weight: ui.FontWeight.w800);
-    final src = _para(source, w, family: 'NotoSansArabic', size: 24, color: _gold);
-    const room = kCardH - 40;
-    var size = quran ? 36.0 : 34.0;
+        family: 'NotoSansArabic', size: 34, color: _gold, weight: ui.FontWeight.w800);
+    final src = _para(source, w, family: 'NotoSansArabic', size: 28, color: _gold);
+    const room = kTextH - 40;
+    var size = quran ? 56.0 : 50.0;
     late ui.Paragraph p;
     while (true) {
       p = quran
@@ -160,14 +163,14 @@ class CardRenderer {
       size -= 2;
     }
     final total = t.height + 12 + p.height + 6 + src.height;
-    var y = (kCardH - total) / 2;
+    var y = (kTextH - total) / 2;
     if (y < 14) y = 14;
     c.drawParagraph(t, ui.Offset(pad, y));
     y += t.height + 12;
     c.drawParagraph(p, ui.Offset(pad, y));
     y += p.height + 6;
     c.drawParagraph(src, ui.Offset(pad, y));
-    return _finish(rec);
+    return _finish(rec, kTextOutH);
   }
 
   /// Water cards: title, a big count (or the goal), and a bar of cups.
