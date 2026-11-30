@@ -168,7 +168,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                     _item(0, Icons.radio_rounded, 'الإذاعة'),
                     _item(1, Icons.mic_none_rounded, 'القرّاء'),
                     _item(2, Icons.schedule_rounded, 'الصلاة'),
-                    _item(3, Icons.notifications_none_rounded, 'التذكير'),
+                    _item(3, Icons.today_rounded, 'اليوم'),
                     _item(4, Icons.tune_rounded, 'الإعدادات'),
                   ],
                 ),
