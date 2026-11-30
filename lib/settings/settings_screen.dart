@@ -17,7 +17,7 @@ import '../ui_kit.dart';
 import 'ring_options.dart';
 import 'user_reminders.dart';
 
-const String kAppVersionAr = '١٫٣٫٢';
+const String kAppVersionAr = '١٫٤٫٠';
 
 /// "الإعدادات": every setting of the app, each in exactly one place.
 class SettingsScreen extends StatefulWidget {
