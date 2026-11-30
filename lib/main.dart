@@ -100,16 +100,19 @@ class UiScale extends StatelessWidget {
       systemGestureInsets: mq.systemGestureInsets / s,
       textScaler: TextScaler.linear(sys > 1.0 ? 1.0 : sys),
     );
+    // The outer box keeps the real screen size and lets the bigger layout
+    // overflow it; the scaled layout is what receives the touches, so the
+    // touch point is mapped back before it is tested against it.
     return ClipRect(
-      child: Transform.scale(
-        scale: s,
+      child: OverflowBox(
         alignment: Alignment.topLeft,
-        child: OverflowBox(
+        minWidth: data.size.width,
+        maxWidth: data.size.width,
+        minHeight: data.size.height,
+        maxHeight: data.size.height,
+        child: Transform.scale(
+          scale: s,
           alignment: Alignment.topLeft,
-          minWidth: data.size.width,
-          maxWidth: data.size.width,
-          minHeight: data.size.height,
-          maxHeight: data.size.height,
           child: MediaQuery(data: data, child: child),
         ),
       ),
