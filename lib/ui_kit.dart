@@ -279,7 +279,7 @@ class WqBtn extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
-      child: GestureDetector(onTap: tap, child: ExcludeSemantics(child: child)),
+      child: GestureDetector(onTap: tap, child: PressScale(child: ExcludeSemantics(child: child))),
     );
   }
 }
@@ -296,7 +296,7 @@ class WqRound extends StatelessWidget {
         label: label,
         child: GestureDetector(
           onTap: tap,
-          child: ExcludeSemantics(
+          child: PressScale(child: ExcludeSemantics(
             child: Container(
               width: 46,
               height: 46,
@@ -307,7 +307,7 @@ class WqRound extends StatelessWidget {
                   border: Border.all(color: kGold.withValues(alpha: 0.6))),
               child: Icon(icon, color: kGold, size: 26),
             ),
-          ),
+          )),
         ),
       );
 }
