@@ -121,7 +121,7 @@ class ReminderService {
         final name = 'card_$seq.png';
         keep.add(name);
         final pic = await _write(dir, name, () => CardRenderer.text(
-            look: kLooks[r.photo], title: title, body: e.text, source: e.source));
+            look: kLooks[r.photo], title: title, body: e.text, source: e.source, quran: e.quran));
         await NotificationHub.zoned(kRotationBase + (seq % 900), title, e.text, times[i],
             NotificationHub.rotationDetails(pic, title, e.text, e.source, inline: i < 4));
         saved.add([seq, times[i].millisecondsSinceEpoch]);
@@ -251,7 +251,7 @@ class ReminderService {
     final e = entryFor(r);
     final title = kKindTitles[kind];
     final pic = await _write(dir, 'test_${kind}_$c.png', () => CardRenderer.text(
-        look: kLooks[r.photo], title: title, body: e.text, source: e.source));
+        look: kLooks[r.photo], title: title, body: e.text, source: e.source, quran: e.quran));
     await NotificationHub.zoned(kRotationBase + 990 + kind, title, e.text, when,
         NotificationHub.rotationDetails(pic, title, e.text, e.source, inline: true));
     if (kTestBrokenPicture && kind == 0) {
