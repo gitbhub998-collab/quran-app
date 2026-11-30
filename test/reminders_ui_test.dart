@@ -42,6 +42,8 @@ void main() {
       home: RepaintBoundary(key: key, child: const RemindersScreen(autoStart: false)),
     ));
     await tester.pump();
+    expect(find.text('آية اليوم'), findsOneWidget);
+    expect(find.text('الصلاة القادمة'), findsOneWidget);
     final s = ReminderSettings.shared;
     final before = s.todayCount;
     await tester.tap(find.bySemanticsLabel('شربت كوب'));
