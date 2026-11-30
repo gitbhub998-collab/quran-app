@@ -71,9 +71,48 @@ class QuranApp extends StatelessWidget {
       title: 'واستقم',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
-      builder: (context, child) =>
-          Directionality(textDirection: TextDirection.rtl, child: child!),
+      builder: (context, child) => UiScale(child: Directionality(textDirection: TextDirection.rtl, child: child!)),
       home: const AppShell(),
+    );
+  }
+}
+
+/// Draws the whole app a little smaller than the system default, so the
+/// elements and the text are not oversized on phones. The app lays itself out
+/// in a slightly bigger space and is then scaled down, so every size keeps its
+/// proportions. The system font size is honoured but capped at normal.
+const double kUiScale = 0.9;
+
+class UiScale extends StatelessWidget {
+  const UiScale({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    const s = kUiScale;
+    final sys = mq.textScaler.scale(10) / 10;
+    final data = mq.copyWith(
+      size: mq.size / s,
+      padding: mq.padding / s,
+      viewPadding: mq.viewPadding / s,
+      viewInsets: mq.viewInsets / s,
+      systemGestureInsets: mq.systemGestureInsets / s,
+      textScaler: TextScaler.linear(sys > 1.0 ? 1.0 : sys),
+    );
+    return ClipRect(
+      child: Transform.scale(
+        scale: s,
+        alignment: Alignment.topLeft,
+        child: OverflowBox(
+          alignment: Alignment.topLeft,
+          minWidth: data.size.width,
+          maxWidth: data.size.width,
+          minHeight: data.size.height,
+          maxHeight: data.size.height,
+          child: MediaQuery(data: data, child: child),
+        ),
+      ),
     );
   }
 }
