@@ -248,4 +248,4 @@ class CardRenderer {
     return _finish(rec);
   }
 }
-// card layout: text cards are taller than water cards
+// text cards are taller than water cards.
