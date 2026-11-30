@@ -12,6 +12,7 @@ import '../ui_kit.dart';
 import 'card_renderer.dart';
 import 'hub.dart';
 import 'service.dart';
+import 'today_header.dart';
 import 'settings.dart';
 
 /// "التذكير": what is live right now. Every choice lives in the Settings tab.
@@ -189,8 +190,9 @@ class _RemindersScreenState extends State<RemindersScreen> with WidgetsBindingOb
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(22, 14, 22, 0),
-              child: Text('التذكير', style: kufi(36)),
+              child: Text('اليوم', style: kufi(36)),
             ),
+            const TodayHeader(),
             WqCard(icon: Icons.water_drop_outlined, title: 'شرب الماء اليوم', children: [
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
