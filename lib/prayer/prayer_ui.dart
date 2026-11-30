@@ -147,7 +147,7 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
                       Text(hijriLine,
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: AppColors.muted, fontSize: 17, fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 10),
                       if (!s.hasPlace) _noPlace() else _hero(nextName, next.time, hh, mm, ss, tomorrow: next.time.toLocal().day != _now.day),
                       const SizedBox(height: 16),
                       if (s.hasPlace)
@@ -165,7 +165,7 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
 
   Widget _header() {
     final place = _s.hasPlace
-        ? '${_s.placeName.isEmpty ? 'موقعي' : _s.placeName} - ${_shortMethod(_s.method)}'
+        ? (_s.placeName.isEmpty ? 'موقعي' : _s.placeName.split(' - ').first)
         : 'حدّد موقعك';
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -206,23 +206,6 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
         ),
       ],
     );
-  }
-
-  String _shortMethod(CalcMethod m) {
-    switch (m.id) {
-      case 'egypt':
-        return 'الهيئة المصرية';
-      case 'makkah':
-        return 'أم القرى';
-      case 'mwl':
-        return 'رابطة العالم';
-      case 'isna':
-        return 'أمريكا الشمالية';
-      case 'karachi':
-        return 'كراتشي';
-      default:
-        return m.nameAr;
-    }
   }
 
   Widget _noPlace() {
@@ -307,7 +290,7 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
             ),
           ),
           child: Container(
-            padding: const EdgeInsets.fromLTRB(12, 40, 12, 18),
+            padding: const EdgeInsets.fromLTRB(12, 26, 12, 14),
             decoration: const BoxDecoration(
               borderRadius: BorderRadius.only(
                 topLeft: Radius.circular(152),
@@ -327,11 +310,11 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
                 Text(tomorrow ? 'الصلاة القادمة غدًا' : 'الصلاة القادمة',
                     style: const TextStyle(color: AppColors.gold, fontSize: 16, fontWeight: FontWeight.w700)),
                 Text(name,
-                    style: const TextStyle(fontSize: 54, fontWeight: FontWeight.w800, height: 1.25)),
+                    style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800, height: 1.2)),
                 Text(clockText(time),
                     textDirection: TextDirection.ltr,
                     style: const TextStyle(color: AppColors.muted, fontSize: 17)),
-                const SizedBox(height: 14),
+                const SizedBox(height: 8),
                 Directionality(
                   textDirection: TextDirection.ltr,
                   child: Row(
@@ -355,8 +338,8 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
 
   Widget _box(String v, String l) {
     return Container(
-      width: 64,
-      height: 54,
+      width: 60,
+      height: 48,
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.28),
         borderRadius: BorderRadius.circular(14),
