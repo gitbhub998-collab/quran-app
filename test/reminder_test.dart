@@ -55,10 +55,12 @@ void main() {
   });
 
   test('content sizes', () {
-    expect(kVerses.length, 14);
-    expect(kDhikr.length, 6);
-    expect(kDuas.length, 6);
-    expect(kVerses.first.source, 'سورة الرعد، الآية ٢٨');
+    expect(kVerses.length, 57);
+    expect(kDhikr.length, 33);
+    expect(kDuas.length, 46);
+    expect(kVerses.first.source, 'الرعد ٢٨');
+    expect(kVerses.every((e) => e.quran), isTrue);
+    expect(ayahDisplay(kVerses.first.text).contains('\u06DD٢٨'), isTrue);
   });
 
   test('digits and clock', () {
@@ -78,8 +80,8 @@ void main() {
       }
       await l.load();
     }
-    final a = FontLoader('AmiriQuran')
-      ..addFont(Future.value(ByteData.view(File('assets/fonts/AmiriQuran.ttf').readAsBytesSync().buffer)));
+    final a = FontLoader('KFGQPCHafs')
+      ..addFont(Future.value(ByteData.view(File('assets/fonts/KFGQPC-Hafs-V30.ttf').readAsBytesSync().buffer)));
     await a.load();
     await tester.runAsync(() async {
       Directory('build/cards').createSync(recursive: true);
@@ -87,7 +89,7 @@ void main() {
         final r = rotationFor(seq);
         final e = entryFor(r);
         final png = await CardRenderer.text(
-            look: kLooks[r.photo], title: kKindTitles[r.kind], body: e.text, source: e.source);
+            look: kLooks[r.photo], title: kKindTitles[r.kind], body: e.text, source: e.source, quran: e.quran);
         File('build/cards/seq$seq.png').writeAsBytesSync(png);
         expect(png.length, greaterThan(20000));
       }
