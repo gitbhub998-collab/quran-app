@@ -104,6 +104,6 @@ void main() {
         () => ui.instantiateImageCodec(File('build/cards/seq0.png').readAsBytesSync()));
     final f = await tester.runAsync(() => codec!.getNextFrame());
     expect(f!.image.width, kOutW.toInt());
-    expect(f.image.height, kOutH.toInt());
+    expect(f.image.height, kTextOutH.toInt());
   });
 }
