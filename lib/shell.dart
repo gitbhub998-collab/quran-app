@@ -183,7 +183,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                     children: [
                       Positioned.fill(
                         child: AnimatedAlign(
-                          duration: const Duration(milliseconds: 280),
+                          duration: const Duration(milliseconds: 200),
                           curve: Curves.easeOutCubic,
                           alignment: AlignmentDirectional(-1 + 2 * _tab / 4, 0),
                           child: FractionallySizedBox(
@@ -285,7 +285,7 @@ class _TabSlot extends StatefulWidget {
 
 class _TabSlotState extends State<_TabSlot> with SingleTickerProviderStateMixin {
   late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 280), value: widget.active ? 1 : 0);
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 200), value: widget.active ? 1 : 0);
   late final Animation<double> _curve = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
 
   @override
@@ -318,7 +318,7 @@ class _TabSlotState extends State<_TabSlot> with SingleTickerProviderStateMixin 
               translation: Offset(widget.dx * (1 - _curve.value), 0),
               child: child,
             ),
-            child: widget.child,
+            child: RepaintBoundary(child: widget.child),
           ),
         ),
       ),
