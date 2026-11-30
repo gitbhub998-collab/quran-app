@@ -33,6 +33,7 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   int _tab = 0;
+  int _from = 0;
   bool _ringOpen = false;
   DateTime _refilled = DateTime.now();
 
@@ -74,9 +75,17 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  void _go(int i) {
+    if (i == _tab) return;
+    setState(() {
+      _from = _tab;
+      _tab = i;
+    });
+  }
+
   void _tabRequested() {
     final t = kTabRequest.value;
-    if (t >= 0 && mounted) setState(() => _tab = t);
+    if (t >= 0 && mounted) _go(t);
   }
 
   void _ringTapped() {
@@ -130,16 +139,21 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                     // player floats over its reserved bottom strip. The other
                     // pages make room for it.
                     Positioned.fill(
-                      child: IndexedStack(
-                        index: _tab,
+                      child: Stack(
+                        fit: StackFit.expand,
                         children: [
                           for (var i = 0; i < pages.length; i++)
-                            i == 0
-                                ? pages[i]
-                                : Padding(
-                                    padding: EdgeInsets.only(bottom: shown ? kMiniPlayerHeight : 0),
-                                    child: pages[i],
-                                  ),
+                            _TabSlot(
+                              active: i == _tab,
+                              // pages enter from the side their tab sits on
+                              dx: _tab > _from ? -0.05 : 0.05,
+                              child: i == 0
+                                  ? pages[i]
+                                  : Padding(
+                                      padding: EdgeInsets.only(bottom: shown ? kMiniPlayerHeight : 0),
+                                      child: pages[i],
+                                    ),
+                            ),
                         ],
                       ),
                     ),
@@ -163,14 +177,39 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               top: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
-                child: Row(
-                  children: [
-                    _item(0, Icons.radio_rounded, 'الإذاعة'),
-                    _item(1, Icons.mic_none_rounded, 'القرّاء'),
-                    _item(2, Icons.schedule_rounded, 'الصلاة'),
-                    _item(3, Icons.today_rounded, 'اليوم'),
-                    _item(4, Icons.tune_rounded, 'الإعدادات'),
-                  ],
+                child: SizedBox(
+                  height: 62,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: AnimatedAlign(
+                          duration: const Duration(milliseconds: 280),
+                          curve: Curves.easeOutCubic,
+                          alignment: AlignmentDirectional(-1 + 2 * _tab / 4, 0),
+                          child: FractionallySizedBox(
+                            widthFactor: 0.2,
+                            heightFactor: 1,
+                            child: Container(
+                              margin: const EdgeInsets.symmetric(horizontal: 2),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE2BF6A),
+                                borderRadius: BorderRadius.circular(22),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          _item(0, Icons.radio_rounded, 'الإذاعة'),
+                          _item(1, Icons.mic_none_rounded, 'القرّاء'),
+                          _item(2, Icons.schedule_rounded, 'الصلاة'),
+                          _item(3, Icons.today_rounded, 'اليوم'),
+                          _item(4, Icons.tune_rounded, 'الإعدادات'),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -190,28 +229,96 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         label: label,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => setState(() => _tab = i),
-          child: ExcludeSemantics(
-            child: Container(
-              height: 62,
-              margin: const EdgeInsets.symmetric(horizontal: 2),
-              decoration: BoxDecoration(
-                color: on ? const Color(0xFFE2BF6A) : Colors.transparent,
-                borderRadius: BorderRadius.circular(22),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, color: on ? dark : AppColors.muted, size: 28),
-                  Text(label,
-                      maxLines: 1,
+          onTap: () => _go(i),
+          child: PressScale(
+            child: ExcludeSemantics(
+              child: Container(
+                height: 62,
+                margin: const EdgeInsets.symmetric(horizontal: 2),
+                color: Colors.transparent,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    AnimatedScale(
+                      scale: on ? 1.12 : 1,
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutBack,
+                      child: TweenAnimationBuilder<Color?>(
+                        tween: ColorTween(end: on ? dark : AppColors.muted),
+                        duration: const Duration(milliseconds: 220),
+                        builder: (_, c, __) => Icon(icon, color: c, size: 28),
+                      ),
+                    ),
+                    AnimatedDefaultTextStyle(
+                      duration: const Duration(milliseconds: 220),
                       style: TextStyle(
+                          fontFamily: 'NotoSansArabic',
                           color: on ? dark : AppColors.muted,
                           fontSize: 15,
-                          fontWeight: on ? FontWeight.w800 : FontWeight.w600)),
-                ],
+                          fontWeight: on ? FontWeight.w800 : FontWeight.w600),
+                      maxLines: 1,
+                      child: Text(label, maxLines: 1),
+                    ),
+                  ],
+                ),
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One tab page. Only the active page is shown (the others stay alive but
+/// hidden, so nothing reloads). The page that becomes active fades in while
+/// sliding a little from the side.
+class _TabSlot extends StatefulWidget {
+  const _TabSlot({required this.active, required this.dx, required this.child});
+  final bool active;
+  final double dx;
+  final Widget child;
+
+  @override
+  State<_TabSlot> createState() => _TabSlotState();
+}
+
+class _TabSlotState extends State<_TabSlot> with SingleTickerProviderStateMixin {
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 280), value: widget.active ? 1 : 0);
+  late final Animation<double> _curve = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
+
+  @override
+  void didUpdateWidget(_TabSlot old) {
+    super.didUpdateWidget(old);
+    if (widget.active && !old.active) {
+      _c.forward(from: 0);
+    } else if (!widget.active && old.active) {
+      _c.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Offstage(
+      offstage: !widget.active,
+      child: TickerMode(
+        enabled: widget.active,
+        child: FadeTransition(
+          opacity: _curve,
+          child: AnimatedBuilder(
+            animation: _curve,
+            builder: (_, child) => FractionalTranslation(
+              translation: Offset(widget.dx * (1 - _curve.value), 0),
+              child: child,
+            ),
+            child: widget.child,
           ),
         ),
       ),
