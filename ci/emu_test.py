@@ -443,7 +443,7 @@ def relaunch():
 
 def open_reminders():
     back_to_tabs()
-    tap('التذكير', exact=True)
+    tap('اليوم', exact=True)
     time.sleep(3)
 
 def swipe_up():
@@ -478,7 +478,8 @@ try:
 
     # -- reminders screen
     open_reminders()
-    shot('20_reminders_top.png')
+    shot('20_today_top.png')
+    checks.append(('today tab: prayer card + verse labels', [n[0] for n in nodes(ui()) if 'الصلاة القادمة' in n[0] or 'آية اليوم' in n[0] or 'هـ' in n[0]][:6]))
     labs = [n[0] for n in nodes(ui())]
     checks.append(('reminders tab labels', [l for l in labs][:30]))
     swipe_up(); shot('20_reminders_mid.png'); swipe_up(); shot('20_reminders_bottom.png')
@@ -538,9 +539,7 @@ try:
         tap('إنقاص الهدف'); time.sleep(0.5)
     checks.append(('water goal after 6 minus taps (Settings)', [n[0] for n in nodes(ui()) if 'كوب' in n[0] or 'أكواب' in n[0]][:4]))
     open_reminders()
-    for _i in range(3):
-        if not any(n[0] == 'شربت كوب' for n in nodes(ui())):
-            adb('shell', 'input', 'swipe', '160', '200', '160', '420', '300'); time.sleep(1)
+    tap_scroll('شربت كوب')
     shot('24_water_before_drink.png')
     tap('شربت كوب'); time.sleep(1)
     checks.append(('water in-app: after one cup', [n[0] for n in nodes(ui()) if 'من' in n[0] and 'أكواب' in n[0]][:3]))
@@ -564,8 +563,7 @@ try:
     checks.append(('water reset: button hidden at 0', ['yes' if not any(x[0] == 'إعادة ضبط' for x in nodes(ui())) else 'NO']))
     shot('26_water_after_reset.png')
     for _ti, kind_label in enumerate(('جرّب آية', 'جرّب ذكر', 'جرّب دعاء')):
-        swipe_up(); swipe_up()
-        if tap(kind_label):
+        if tap_scroll(kind_label):
             time.sleep(10)
             _sfx = '_picture_file_missing' if _ti == 3 else ''
             adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
@@ -576,8 +574,7 @@ try:
             checks.append(('test button %s: posted' % kind_label, ['%s | %s | %s' % x for x in posted()][-3:]))
             adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
     # water notification with its two buttons
-    swipe_up(); swipe_up()
-    tap('جرّب الماء'); time.sleep(10)
+    tap_scroll('جرّب الماء'); time.sleep(10)
     adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3)
     shot('26_water_notification.png')
     if tap_any('Expand', exact=False):
@@ -706,7 +703,7 @@ try:
         checks.append(('all 14 cards screen', ['error %s' % ex]))
     # the in-app count follows the notification button
     relaunch(); open_reminders()
-    for _i in range(3):
+    for _i in range(2):
         swipe_up()
     shot('27_water_count_after.png')
     checks.append(('water count shown in the app after the notification buttons', [n[0] for n in nodes(ui()) if 'من' in n[0] and 'أكواب' in n[0]][:3]))
