@@ -83,6 +83,27 @@ class CardRenderer {
     return b.build()..layout(ui.ParagraphConstraints(width: width));
   }
 
+  /// Verse in the Hafs font between ornate brackets. The Hafs font has no
+  /// brackets, so those two marks come from the Noto font.
+  static ui.Paragraph _ayahPara(String body, double width, double size) {
+    ui.TextStyle gold() => ui.TextStyle(
+        fontFamily: 'NotoSansArabic', fontSize: size, color: _gold, height: 1.9, shadows: _shadow);
+    final b = ui.ParagraphBuilder(ui.ParagraphStyle(
+      textDirection: ui.TextDirection.rtl,
+      textAlign: ui.TextAlign.center,
+    ))
+      ..pushStyle(gold())
+      ..addText(kAyahOpen)
+      ..pop()
+      ..pushStyle(ui.TextStyle(
+          fontFamily: 'KFGQPCHafs', fontSize: size, color: _cream, height: 1.9, shadows: _shadow))
+      ..addText(ayahDisplay(body))
+      ..pop()
+      ..pushStyle(gold())
+      ..addText(kAyahClose);
+    return b.build()..layout(ui.ParagraphConstraints(width: width));
+  }
+
   static Future<ui.Canvas> _base(ui.PictureRecorder rec, CardLook look) async {
     final c = ui.Canvas(rec, const ui.Rect.fromLTWH(0, 0, kOutW, kOutH));
     c.scale(_k, _k);
@@ -131,11 +152,9 @@ class CardRenderer {
     var size = quran ? 36.0 : 34.0;
     late ui.Paragraph p;
     while (true) {
-      p = _para(quran ? ayahDisplay(body) : body, w,
-          family: quran ? 'KFGQPCHafs' : 'NotoSansArabic',
-          size: size,
-          color: _cream,
-          height: quran ? 1.9 : 1.7);
+      p = quran
+          ? _ayahPara(body, w, size)
+          : _para(body, w, family: 'NotoSansArabic', size: size, color: _cream, height: 1.7);
       final total = t.height + 12 + p.height + 6 + src.height;
       if (total <= room || size <= 20) break;
       size -= 2;
