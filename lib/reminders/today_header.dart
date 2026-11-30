@@ -70,8 +70,13 @@ class _TodayHeaderState extends State<TodayHeader> {
       WqCard(icon: Icons.menu_book_outlined, title: 'آية اليوم', children: [
         Padding(
           padding: const EdgeInsets.only(top: 6, bottom: 4),
-          child: Text(verse.text,
-              style: const TextStyle(color: kCream, fontSize: 24, height: 1.9, fontWeight: FontWeight.w600)),
+          child: Text(verse.quran ? ayahDisplay(verse.text) : verse.text,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  color: kCream,
+                  fontFamily: verse.quran ? 'KFGQPCHafs' : null,
+                  fontSize: 26,
+                  height: 1.9)),
         ),
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
