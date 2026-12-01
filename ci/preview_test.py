@@ -79,5 +79,39 @@ for tag, size, dens in (('small', None, None), ('phone', '1080x2400', '420')):
     adb('shell', 'input', 'swipe', '200', '900', '200', '300', '400') if size else adb('shell', 'input', 'swipe', '160', '480', '160', '120', '400')
     time.sleep(2)
     shot('%s_today_scrolled.png' % tag)
+    if tag == 'small':
+        try:
+            launch()
+            if tap('تخطي'):
+                time.sleep(3)
+            tap('الإعدادات'); time.sleep(3)
+            found = False
+            for _i in range(10):
+                if any('قيام الليل' in d for d, x, y in nodes()):
+                    found = True
+                    break
+                adb('shell', 'input', 'swipe', '160', '520', '160', '200', '300'); time.sleep(1)
+            log.append('qiyam row found: %s' % found)
+            shot('qiyam_0_settings.png')
+            c = [n for n in nodes() if 'قيام الليل' in n[0]]
+            if c:
+                d, x, y = c[0]
+                adb('shell', 'input', 'tap', '160', str(y)); time.sleep(2)
+            shot('qiyam_1_sheet.png')
+            log.append('sheet nodes: ' + ' ; '.join(sorted(set(n[0][:25] for n in nodes()))[:30]))
+            if tap('وقت المنبه'):
+                time.sleep(2)
+                shot('qiyam_2_time_dialog.png')
+                log.append('dialog nodes: ' + ' ; '.join(sorted(set(n[0][:25] for n in nodes()))[:30]))
+                if tap('مساءً'):
+                    time.sleep(1)
+                    shot('qiyam_3_pm.png')
+                if tap('صباحًا'):
+                    time.sleep(1)
+                    shot('qiyam_4_am.png')
+                tap('تم'); time.sleep(2)
+                shot('qiyam_5_after_done.png')
+        except Exception as e:
+            log.append('qiyam step failed: %r' % (e,))
 with open(os.path.join(OUT, 'log.txt'), 'w', encoding='utf-8') as f:
     f.write(adb('shell', 'wm', 'size') + adb('shell', 'wm', 'density') + '\n'.join(log))
