@@ -142,6 +142,14 @@ class _RingOptionsState extends State<RingOptions> {
   }
 }
 
+/// 12-hour clock with an Arabic AM/PM mark, e.g. ٣:٣٠ ص.
+String clock12Ar(int minutes) {
+  final m = ((minutes % 1440) + 1440) % 1440;
+  final h = m ~/ 60, mm = m % 60;
+  final h12 = h % 12 == 0 ? 12 : h % 12;
+  return '${arDigits(h12.toString())}:${arDigits(mm.toString().padLeft(2, '0'))} ${h < 12 ? 'ص' : 'م'}';
+}
+
 /// Hour and minute picker (no system dialog, so digits stay Arabic).
 Future<int?> pickClock(BuildContext context, int initial, String title) {
   var v = initial;
@@ -157,8 +165,14 @@ Future<int?> pickClock(BuildContext context, int initial, String title) {
               side: BorderSide(color: kGold.withValues(alpha: 0.55), width: 1.5)),
           title: Text(title, style: kufi(24)),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(clockAr(v),
+            Text(clock12Ar(v),
                 style: const TextStyle(color: kCream, fontSize: 44, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 10),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              WqChip('صباحًا ص', v < 720, () => set(() => v = v % 720)),
+              const SizedBox(width: 10),
+              WqChip('مساءً م', v >= 720, () => set(() => v = v % 720 + 720)),
+            ]),
             const SizedBox(height: 14),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Column(children: [
