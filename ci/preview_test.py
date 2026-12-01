@@ -41,12 +41,15 @@ def nodes():
 def tap(label):
     for _ in range(4):
         for d, x, y in nodes():
-            if d == label:
-                adb('shell', 'input', 'tap', str(x), str(y))
-                log.append('tap OK: ' + label)
-                return True
+            pass
+        c = [n for n in nodes() if label in n[0]]
+        if c:
+            d, x, y = max(c, key=lambda n: n[2])
+            adb('shell', 'input', 'tap', str(x), str(y))
+            log.append('tap OK: ' + label + ' | ' + d[:30])
+            return True
         time.sleep(2)
-    log.append('tap MISSING: ' + label)
+    log.append('tap MISSING: %s | seen: %s' % (label, ' ; '.join(sorted(set(n[0][:25] for n in nodes()))[:30])))
     return False
 
 
@@ -65,6 +68,8 @@ for tag, size, dens in (('small', None, None), ('phone', '1080x2400', '420')):
         adb('shell', 'wm', 'size', size)
         adb('shell', 'wm', 'density', dens)
     launch()
+    if tap('تخطي'):
+        time.sleep(4)
     for i, t in enumerate(tabs):
         if tap(t):
             time.sleep(3)
