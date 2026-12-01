@@ -673,6 +673,18 @@ try:
             adb('shell', 'input', 'swipe', '160', '520', '160', '200', '300'); time.sleep(1)
         tap('قيام الليل', exact=True, dx=0); time.sleep(2)
         shot('35_qiyam_sheet.png')
+        try:
+            if tap('وقت المنبه', exact=False):
+                time.sleep(2)
+                shot('35b_qiyam_time_dialog.png')
+                checks.append(('qiyam time dialog labels', [n[0][:40] for n in nodes(ui()) if any(k in n[0] for k in ('ص', 'م', 'وقت'))][:8]))
+                if tap('مساءً', exact=False):
+                    time.sleep(1)
+                    shot('35c_qiyam_time_pm.png')
+                tap('تم', exact=True); time.sleep(2)
+                shot('35d_qiyam_after_done.png')
+        except Exception as e:
+            log.append('qiyam time dialog step failed: %r' % (e,))
         got = tap_scroll('اختيار', exact=True); time.sleep(4)
         shot('36_tone_picked.png')
         ch = adb('shell', 'dumpsys', 'notification', '--noredact')
