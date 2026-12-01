@@ -286,7 +286,8 @@ class _TabSlot extends StatefulWidget {
 class _TabSlotState extends State<_TabSlot> with SingleTickerProviderStateMixin {
   late final AnimationController _c =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 200), value: widget.active ? 1 : 0);
-  late final Animation<double> _curve = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
+  late final Animation<double> _in = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
+  late final Animation<double> _out = CurvedAnimation(parent: _c, curve: Curves.easeInCubic);
 
   @override
   void didUpdateWidget(_TabSlot old) {
@@ -294,7 +295,9 @@ class _TabSlotState extends State<_TabSlot> with SingleTickerProviderStateMixin 
     if (widget.active && !old.active) {
       _c.forward(from: 0);
     } else if (!widget.active && old.active) {
-      _c.value = 0;
+      // The page being left fades out while the new one fades in, so there
+      // is never an empty frame between the two.
+      _c.reverse(from: 1);
     }
   }
 
@@ -306,22 +309,29 @@ class _TabSlotState extends State<_TabSlot> with SingleTickerProviderStateMixin 
 
   @override
   Widget build(BuildContext context) {
-    return Offstage(
-      offstage: !widget.active,
-      child: TickerMode(
-        enabled: widget.active,
-        child: FadeTransition(
-          opacity: _curve,
-          child: AnimatedBuilder(
-            animation: _curve,
-            builder: (_, child) => FractionalTranslation(
-              translation: Offset(widget.dx * (1 - _curve.value), 0),
-              child: child,
+    return AnimatedBuilder(
+      animation: _c,
+      child: RepaintBoundary(child: widget.child),
+      builder: (_, child) {
+        final hidden = !widget.active && _c.value == 0;
+        final opacity = widget.active ? _in.value : _out.value;
+        return Offstage(
+          offstage: hidden,
+          child: TickerMode(
+            enabled: !hidden,
+            child: IgnorePointer(
+              ignoring: !widget.active,
+              child: Opacity(
+                opacity: opacity.clamp(0.0, 1.0),
+                child: FractionalTranslation(
+                  translation: Offset(widget.active ? widget.dx * (1 - _in.value) : 0, 0),
+                  child: child,
+                ),
+              ),
             ),
-            child: RepaintBoundary(child: widget.child),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
