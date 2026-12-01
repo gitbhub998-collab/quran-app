@@ -1,0 +1,78 @@
+"""Quick size preview: installs the emulator copy and takes one screenshot of every tab."""
+import os, re, subprocess, time
+import xml.etree.ElementTree as ET
+
+OUT = 'ci-out'
+PKG = 'com.belal.quran_app'
+APK = 'build/app/outputs/flutter-apk/app-release.apk'
+os.makedirs(OUT, exist_ok=True)
+log = []
+
+
+def adb(*a):
+    try:
+        r = subprocess.run(['adb', *a], capture_output=True, text=True, timeout=90)
+    except subprocess.TimeoutExpired:
+        return ''
+    return r.stdout or ''
+
+
+def shot(name):
+    with open(os.path.join(OUT, name), 'wb') as f:
+        f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout)
+
+
+def nodes():
+    adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml')
+    try:
+        root = ET.fromstring(adb('exec-out', 'cat', '/sdcard/ui.xml'))
+    except Exception:
+        return []
+    out = []
+    for n in root.iter('node'):
+        d = n.get('content-desc') or ''
+        m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', n.get('bounds') or '')
+        if d and m:
+            x1, y1, x2, y2 = map(int, m.groups())
+            out.append((d, (x1 + x2) // 2, (y1 + y2) // 2))
+    return out
+
+
+def tap(label):
+    for _ in range(4):
+        for d, x, y in nodes():
+            if d == label:
+                adb('shell', 'input', 'tap', str(x), str(y))
+                log.append('tap OK: ' + label)
+                return True
+        time.sleep(2)
+    log.append('tap MISSING: ' + label)
+    return False
+
+
+def launch():
+    adb('shell', 'am', 'force-stop', PKG)
+    adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1')
+    time.sleep(9)
+
+
+print(subprocess.run(['adb', 'install', '-r', APK], capture_output=True, text=True).stdout)
+for p in ('POST_NOTIFICATIONS', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION'):
+    adb('shell', 'pm', 'grant', PKG, 'android.permission.' + p)
+tabs = ['الإذاعة', 'القرّاء', 'الصلاة', 'اليوم', 'الإعدادات']
+for tag, size, dens in (('small', None, None), ('phone', '1080x2400', '420')):
+    if size:
+        adb('shell', 'wm', 'size', size)
+        adb('shell', 'wm', 'density', dens)
+    launch()
+    for i, t in enumerate(tabs):
+        if tap(t):
+            time.sleep(3)
+        shot('%s_%d.png' % (tag, i))
+    # the Today tab a bit lower, to see the cards
+    tap('اليوم'); time.sleep(2)
+    adb('shell', 'input', 'swipe', '200', '900', '200', '300', '400') if size else adb('shell', 'input', 'swipe', '160', '480', '160', '120', '400')
+    time.sleep(2)
+    shot('%s_today_scrolled.png' % tag)
+with open(os.path.join(OUT, 'log.txt'), 'w', encoding='utf-8') as f:
+    f.write(adb('shell', 'wm', 'size') + adb('shell', 'wm', 'density') + '\n'.join(log))
