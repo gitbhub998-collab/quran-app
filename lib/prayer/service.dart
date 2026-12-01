@@ -191,7 +191,7 @@ class PrayerService {
   /// Current phone location. Throws a readable message when it cannot.
   Future<Position> locate() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
-      throw 'خدمة الموقع مغلقة في الهاتف';
+      throw 'فعّل خدمة الموقع من إعدادات الهاتف';
     }
     var perm = await Geolocator.checkPermission();
     if (perm == LocationPermission.denied) {
@@ -200,7 +200,10 @@ class PrayerService {
     if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
       throw 'لم يُسمح بالوصول إلى الموقع';
     }
-    final last = await Geolocator.getLastKnownPosition();
+    Position? last;
+    try {
+      last = await Geolocator.getLastKnownPosition();
+    } catch (_) {}
     try {
       return await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(accuracy: LocationAccuracy.low),
@@ -220,7 +223,16 @@ class PrayerService {
       await s.setPlace(pos.latitude, pos.longitude, km <= 60 ? c.name : 'موقعك الحالي', gps: true);
       return null;
     } catch (e) {
-      return e.toString();
+      if (e is String) return e;
+      final t = e.toString();
+      if (e is LocationServiceDisabledException || t.contains('LOCATION_SERVICES_DISABLED')) {
+        return 'فعّل خدمة الموقع من إعدادات الهاتف';
+      }
+      if (e is PermissionDeniedException || t.contains('PERMISSION')) {
+        return 'لم يُسمح بالوصول إلى الموقع';
+      }
+      debugPrint('useMyLocation failed: $e');
+      return 'تعذّر تحديد الموقع، اختر مدينتك';
     }
   }
 }
