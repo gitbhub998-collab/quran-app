@@ -258,7 +258,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                       set(() {});
                     }
                   },
-                  trailing: Text(clockAr(_a.qiyamMin),
+                  trailing: Text(clock12Ar(_a.qiyamMin),
                       style: const TextStyle(color: kGold, fontSize: 26, fontWeight: FontWeight.w800)),
                 ),
                 RingOptions(
@@ -379,13 +379,13 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
             WqRow(
               title: 'من',
               onTap: () => _pickQuiet(true),
-              trailing: Text(clockAr(s.quietStart),
+              trailing: Text(clock12Ar(s.quietStart),
                   style: const TextStyle(color: kGold, fontSize: 24, fontWeight: FontWeight.w800)),
             ),
             WqRow(
               title: 'إلى',
               onTap: () => _pickQuiet(false),
-              trailing: Text(clockAr(s.quietEnd),
+              trailing: Text(clock12Ar(s.quietEnd),
                   style: const TextStyle(color: kGold, fontSize: 24, fontWeight: FontWeight.w800)),
             ),
           ]),
@@ -471,7 +471,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
             ),
             WqRow(
               title: 'قيام الليل',
-              sub: 'كل يوم ${clockAr(a.qiyamMin)}، يرنّ كالمنبه',
+              sub: 'كل يوم ${clock12Ar(a.qiyamMin)}، يرنّ كالمنبه',
               onTap: _qiyamSheet,
               trailing: WqSwitch(
                   label: 'تفعيل قيام الليل', value: a.qiyamOn, onChanged: (v) => _applyAlarm((x) => x.qiyamOn = v)),
