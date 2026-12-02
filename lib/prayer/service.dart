@@ -70,12 +70,20 @@ class PrayerService {
   static final PrayerService shared = PrayerService._();
 
   final FlutterLocalNotificationsPlugin _n = NotificationHub.plugin;
-  bool _ready = false;
+  // Shared start-up: concurrent callers wait for the same future; a failed start
+  // is forgotten so the next call tries again.
+  Future<void>? _initFuture;
   static const _channelId = 'wastaqim_prayer_v1';
   static const _days = 10;
 
-  Future<void> init() async {
-    if (_ready) return;
+  Future<void> init() {
+    return _initFuture ??= _init().catchError((Object e) {
+      _initFuture = null;
+      throw e;
+    });
+  }
+
+  Future<void> _init() async {
     await NotificationHub.init();
     final a = _n.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
@@ -88,7 +96,6 @@ class PrayerService {
       sound: RawResourceAndroidNotificationSound('chime'),
       enableVibration: true,
     ));
-    _ready = true;
   }
 
   /// Asks for the notification permission (Android 13+). Returns whether allowed.

@@ -20,10 +20,19 @@ const String kActionDrink = 'drink', kActionSnooze = 'snooze';
 /// callbacks (a second initialize would replace the first one's).
 class NotificationHub {
   static final FlutterLocalNotificationsPlugin plugin = FlutterLocalNotificationsPlugin();
-  static bool _ready = false;
+  // One shared start-up. Two callers at the same time (for example the app
+  // start and a reschedule) wait for the same future instead of initialising
+  // the plugin twice. A failed start is forgotten so the next call tries again.
+  static Future<void>? _initFuture;
 
-  static Future<void> init() async {
-    if (_ready) return;
+  static Future<void> init() {
+    return _initFuture ??= _init().catchError((Object e) {
+      _initFuture = null;
+      throw e;
+    });
+  }
+
+  static Future<void> _init() async {
     await plugin.initialize(
       const InitializationSettings(android: AndroidInitializationSettings('ic_stat_radio')),
       onDidReceiveNotificationResponse: onNotificationResponse,
@@ -43,7 +52,6 @@ class NotificationHub {
       description: 'تذكير بشرب الماء',
       importance: Importance.high,
     ));
-    _ready = true;
   }
 
   /// The card picture only when its file is really there and not empty. Without

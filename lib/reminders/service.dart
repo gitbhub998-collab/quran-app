@@ -41,9 +41,15 @@ class ReminderService {
     return d;
   }
 
+  /// Writes a card picture once. It is written to a temporary file first and
+  /// then renamed, so a half-written file (app closed mid-write) is never used,
+  /// and an empty file left behind is made again.
   Future<String> _write(Directory d, String name, Future<Uint8List> Function() make) async {
     final f = File('${d.path}/$name');
-    if (!f.existsSync()) await f.writeAsBytes(await make(), flush: true);
+    if (f.existsSync() && f.lengthSync() > 0) return f.path;
+    final tmp = File('${f.path}.tmp');
+    await tmp.writeAsBytes(await make(), flush: true);
+    await tmp.rename(f.path);
     return f.path;
   }
 
