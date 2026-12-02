@@ -4,8 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'alarm/alarm.dart';
-import 'clock_watch.dart';
 import 'alarm/ring_screen.dart';
+import 'refresh_alerts.dart';
 import 'prayer/prayer_ui.dart';
 import 'reminders/hub.dart';
 import 'settings/settings_screen.dart';
@@ -38,7 +38,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   int _tab = 0;
   int _from = 0;
   bool _ringOpen = false;
-  DateTime _refilled = DateTime.now();
 
   @override
   void initState() {
@@ -71,12 +70,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   /// otherwise at most every three hours when the app is opened.
   Future<void> _refreshIfNeeded() async {
     try {
-      final clockChanged = await ClockWatch.changedSinceLastCheck();
-      if (!clockChanged && DateTime.now().difference(_refilled) < const Duration(hours: 3)) return;
-      _refilled = DateTime.now();
-      if (clockChanged) await ClockWatch.rebuildPrayerAlerts();
-      unawaited(ReminderService.shared.reschedule());
-      unawaited(AlarmService.rescheduleAll());
+      await refreshAlertsIfDue();
     } catch (e, s) {
       debugPrint('refresh on resume failed: $e\n$s');
     }

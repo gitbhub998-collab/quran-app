@@ -43,6 +43,7 @@ dependencies:
   hijri: ^3.0.1
   path_provider: ^2.1.5
   shared_preferences: ^2.5.3
+  workmanager: ^0.10.10
   timezone: ^0.10.1
   geolocator: ^14.0.2
   flutter_local_notifications: ^19.4.2

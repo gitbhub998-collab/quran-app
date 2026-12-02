@@ -20,6 +20,17 @@ Entry entryFor(RotationItem r) {
   return list[r.index % list.length];
 }
 
+/// One verse / dhikr / dua reminder whose picture is already made.
+class _Planned {
+  _Planned(this.seq, this.title, this.text, this.source, this.pic, this.at);
+  final int seq;
+  final String title;
+  final String text;
+  final String source;
+  final String pic;
+  final DateTime at;
+}
+
 /// Schedules the verse / dhikr / dua rotation and the water reminders.
 class ReminderService {
   ReminderService._();
@@ -96,7 +107,6 @@ class ReminderService {
     final now = DateTime.now();
 
     // ---- verse / dhikr / dua
-    await _cancelRange(kRotationBase, kRotationBase + 999);
     if (s.enabled && s.kinds.any((k) => k)) {
       var next = prefs.getInt('rm_next_seq') ?? 0;
       final old = (jsonDecode(prefs.getString('rm_slots') ?? '[]') as List).cast<List>();
@@ -113,7 +123,11 @@ class ReminderService {
         quietEnd_: s.quietEnd,
         count: _slots,
       );
-      final saved = <List<int>>[];
+      // Every picture is made first. Only when all of them are ready are the
+      // old reminders removed, so a failed render never leaves the phone with
+      // no reminders at all. A short pause between renders keeps the screen
+      // responsive while the batch is built.
+      final plan = <_Planned>[];
       var cursor = next;
       for (var i = 0; i < times.length; i++) {
         while (!s.kinds[cursor % 3]) {
@@ -128,9 +142,16 @@ class ReminderService {
         keep.add(name);
         final pic = await _write(dir, name, () => CardRenderer.text(
             look: kLooks[r.photo], title: title, body: e.text, source: e.source, quran: e.quran));
-        await NotificationHub.zoned(kRotationBase + (seq % 900), title, e.text, times[i],
-            NotificationHub.rotationDetails(pic, title, e.text, e.source, inline: i < 4));
-        saved.add([seq, times[i].millisecondsSinceEpoch]);
+        plan.add(_Planned(seq, title, e.text, e.source, pic, times[i]));
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
+      await _cancelRange(kRotationBase, kRotationBase + 999);
+      final saved = <List<int>>[];
+      for (var i = 0; i < plan.length; i++) {
+        final p = plan[i];
+        await NotificationHub.zoned(kRotationBase + (p.seq % 900), p.title, p.text, p.at,
+            NotificationHub.rotationDetails(p.pic, p.title, p.text, p.source, inline: i < 4));
+        saved.add([p.seq, p.at.millisecondsSinceEpoch]);
       }
       // The last thing in the batch: a plain note so the reminders never stop
       // silently. Opening the app renews everything.
@@ -146,11 +167,11 @@ class ReminderService {
       await prefs.setInt('rm_next_seq', next);
       await prefs.setString('rm_slots', jsonEncode(saved));
     } else {
+      await _cancelRange(kRotationBase, kRotationBase + 999);
       await prefs.setString('rm_slots', '[]');
     }
 
     // ---- water
-    await _cancelRange(kWaterBase, kWaterBase + 499);
     if (s.waterOn) {
       final files = <String, String>{};
       const look = 0; // the sunset photo
@@ -195,6 +216,7 @@ class ReminderService {
         quietEnd_: s.quietEnd,
         count: _waterSlots,
       );
+      await _cancelRange(kWaterBase, kWaterBase + 499);
       final saved = <List<int>>[];
       for (var i = 0; i < times.length; i++) {
         await NotificationHub.zoned(
@@ -210,6 +232,7 @@ class ReminderService {
       }
       await prefs.setString('rm_water_slots', jsonEncode(saved));
     } else {
+      await _cancelRange(kWaterBase, kWaterBase + 499);
       await prefs.setString('rm_water_slots', '[]');
     }
 

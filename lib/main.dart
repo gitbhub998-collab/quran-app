@@ -8,12 +8,11 @@ import 'package:path_provider/path_provider.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
-import 'alarm/alarm.dart';
-import 'clock_watch.dart';
+import 'background_refresh.dart';
 import 'diagnostics/error_log.dart';
 import 'radio/radio_controller.dart';
 import 'reciters/quran_controller.dart';
-import 'reminders/service.dart';
+import 'refresh_alerts.dart';
 import 'shell.dart';
 import 'theme.dart';
 
@@ -74,13 +73,19 @@ Future<void> _startInBackground() async {
     ErrorLog.record(e, s, context: 'media art');
   }
   // Keep the reminders scheduled (also after the app was closed for days).
+  // Done at most every three hours, see refreshAlertsIfDue.
   try {
-    if (await ClockWatch.changedSinceLastCheck()) await ClockWatch.rebuildPrayerAlerts();
+    await refreshAlertsIfDue();
   } catch (e, s) {
-    ErrorLog.record(e, s, context: 'clock');
+    ErrorLog.record(e, s, context: 'refresh');
   }
-  unawaited(ReminderService.shared.reschedule());
-  unawaited(AlarmService.rescheduleAll());
+  // The same check also runs in the background about every six hours, so the
+  // reminders stay topped up when the app is not opened for days.
+  try {
+    await startBackgroundRefresh();
+  } catch (e, s) {
+    ErrorLog.record(e, s, context: 'background schedule');
+  }
 }
 
 class QuranApp extends StatelessWidget {
