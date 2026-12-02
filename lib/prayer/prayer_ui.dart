@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../date_text.dart';
 import '../theme.dart';
 import 'calc.dart';
+import 'countdown.dart';
 import 'service.dart';
 import 'settings.dart';
 
@@ -32,6 +33,9 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
   final _s = PrayerSettings.shared;
   Timer? _tick;
   DateTime _now = DateTime.now();
+  // When the screen next has something new to show (set in build). The whole
+  // screen only rebuilds then or once a minute; the countdown ticks by itself.
+  DateTime _nextChange = DateTime.utc(9999);
   String? _error;
   bool _busy = false;
   bool _started = false;
@@ -42,7 +46,11 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
     WidgetsBinding.instance.addObserver(this);
     _s.addListener(_changed);
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => _now = DateTime.now());
+      if (!mounted) return;
+      final n = DateTime.now();
+      if (n.minute != _now.minute || !n.toUtc().isBefore(_nextChange)) {
+        setState(() => _now = n);
+      }
     });
     if (widget.autoStart) _start();
   }
@@ -114,9 +122,7 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
     final s = _s;
     final next = nextPrayerAfter(_now, s);
     final today = prayerDayFor(DateTime(_now.year, _now.month, _now.day), s);
-    final left = next.time.difference(_now.toUtc());
-    final secs = math.max(0, left.inSeconds);
-    final hh = secs ~/ 3600, mm = (secs % 3600) ~/ 60, ss = secs % 60;
+    _nextChange = nextChangeAfter(_now, [for (final p in _shown) today[p]], next.time);
     final nextName = prayerNamesAr[next.prayer]!;
     final dateLine = buildDateText(_now).split('\n');
     final hijriLine = '${dateLine[0]} هـ';
@@ -148,7 +154,7 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: AppColors.muted, fontSize: 17, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 10),
-                      if (!s.hasPlace) _noPlace() else _hero(nextName, next.time, hh, mm, ss, tomorrow: next.time.toLocal().day != _now.day),
+                      if (!s.hasPlace) _noPlace() else _hero(nextName, next.time, tomorrow: next.time.toLocal().day != _now.day),
                       const SizedBox(height: 16),
                       if (s.hasPlace)
                         for (final p in _shown) _row(p, today, next),
@@ -267,7 +273,7 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
     );
   }
 
-  Widget _hero(String name, DateTime time, int hh, int mm, int ss, {bool tomorrow = false}) {
+  Widget _hero(String name, DateTime time, {bool tomorrow = false}) {
     String two(int v) => v.toString().padLeft(2, '0');
     return Semantics(
       label: 'الصلاة القادمة $name ${clockText(time)}',
@@ -315,17 +321,20 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
                     textDirection: TextDirection.ltr,
                     style: const TextStyle(color: AppColors.muted, fontSize: 17)),
                 const SizedBox(height: 8),
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _box(two(ss), 'ثانية'),
-                      const SizedBox(width: 10),
-                      _box(two(mm), 'دقيقة'),
-                      const SizedBox(width: 10),
-                      _box(two(hh), 'ساعة'),
-                    ],
+                LiveCountdown(
+                  target: time,
+                  builder: (hh, mm, ss) => Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _box(two(ss), 'ثانية'),
+                        const SizedBox(width: 10),
+                        _box(two(mm), 'دقيقة'),
+                        const SizedBox(width: 10),
+                        _box(two(hh), 'ساعة'),
+                      ],
+                    ),
                   ),
                 ),
               ],

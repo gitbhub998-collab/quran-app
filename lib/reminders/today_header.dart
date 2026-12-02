@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../date_text.dart';
 import '../prayer/calc.dart';
+import '../prayer/countdown.dart';
 import '../prayer/service.dart';
 import '../prayer/settings.dart';
 import '../theme.dart';
@@ -25,13 +25,20 @@ class _TodayHeaderState extends State<TodayHeader> {
   final _s = PrayerSettings.shared;
   Timer? _tick;
   DateTime _now = DateTime.now();
+  // When the prayer card next has something new to show (set in build). The
+  // screen only rebuilds then or once a minute; the countdown ticks by itself.
+  DateTime _nextChange = DateTime.utc(9999);
 
   @override
   void initState() {
     super.initState();
     _s.addListener(_changed);
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => _now = DateTime.now());
+      if (!mounted) return;
+      final n = DateTime.now();
+      if (n.minute != _now.minute || !n.toUtc().isBefore(_nextChange)) {
+        setState(() => _now = n);
+      }
     });
   }
 
@@ -95,6 +102,7 @@ class _TodayHeaderState extends State<TodayHeader> {
   Widget _prayerCard() {
     final s = _s;
     if (!s.hasPlace) {
+      _nextChange = DateTime.utc(9999);
       return WqCard(icon: Icons.schedule_rounded, title: 'الصلاة القادمة', children: [
         WqRow(
           first: true,
@@ -106,11 +114,10 @@ class _TodayHeaderState extends State<TodayHeader> {
     }
     final next = nextPrayerAfter(_now, s);
     final today = prayerDayFor(DateTime(_now.year, _now.month, _now.day), s);
-    final secs = math.max(0, next.time.difference(_now.toUtc()).inSeconds);
-    final hh = secs ~/ 3600, mm = (secs % 3600) ~/ 60, ss = secs % 60;
+    const others = [Prayer.dhuhr, Prayer.asr, Prayer.maghrib, Prayer.isha];
+    _nextChange = nextChangeAfter(_now, [for (final p in others) today[p]], next.time);
     final name = prayerNamesAr[next.prayer]!;
     final tomorrow = next.time.toLocal().day != _now.day;
-    const others = [Prayer.dhuhr, Prayer.asr, Prayer.maghrib, Prayer.isha];
     return Semantics(
       button: true,
       label: 'الصلاة القادمة $name ${clockText(next.time)}',
@@ -125,10 +132,13 @@ class _TodayHeaderState extends State<TodayHeader> {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Text(name, style: kufi(40)),
-                  Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Text(arDigits('${_two(hh)}:${_two(mm)}:${_two(ss)}'),
-                        style: const TextStyle(color: kCream, fontSize: 28, fontWeight: FontWeight.w800)),
+                  LiveCountdown(
+                    target: next.time,
+                    builder: (hh, mm, ss) => Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Text(arDigits('${_two(hh)}:${_two(mm)}:${_two(ss)}'),
+                          style: const TextStyle(color: kCream, fontSize: 28, fontWeight: FontWeight.w800)),
+                    ),
                   ),
                 ],
               ),
