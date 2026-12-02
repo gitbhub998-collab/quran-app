@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'alarm/alarm.dart';
+import 'clock_watch.dart';
 import 'alarm/ring_screen.dart';
 import 'prayer/prayer_ui.dart';
 import 'reminders/hub.dart';
@@ -61,10 +64,22 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
-    if (DateTime.now().difference(_refilled) < const Duration(hours: 3)) return;
-    _refilled = DateTime.now();
-    ReminderService.shared.reschedule();
-    AlarmService.rescheduleAll();
+    unawaited(_refreshIfNeeded());
+  }
+
+  /// Rebuilds the alerts when the time zone or the clock offset changed, and
+  /// otherwise at most every three hours when the app is opened.
+  Future<void> _refreshIfNeeded() async {
+    try {
+      final clockChanged = await ClockWatch.changedSinceLastCheck();
+      if (!clockChanged && DateTime.now().difference(_refilled) < const Duration(hours: 3)) return;
+      _refilled = DateTime.now();
+      if (clockChanged) await ClockWatch.rebuildPrayerAlerts();
+      unawaited(ReminderService.shared.reschedule());
+      unawaited(AlarmService.rescheduleAll());
+    } catch (e, s) {
+      debugPrint('refresh on resume failed: $e\n$s');
+    }
   }
 
   @override
