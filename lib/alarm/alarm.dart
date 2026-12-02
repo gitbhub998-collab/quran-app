@@ -112,7 +112,13 @@ class AlarmStore extends ChangeNotifier {
     await p.reload();
     try {
       final list = jsonDecode(p.getString('wq_user_rm') ?? '[]') as List;
-      reminders = [for (final m in list) UserReminder.fromJson(m as Map)];
+      // One damaged entry is skipped on its own; the other reminders are kept.
+      reminders = [];
+      for (final m in list) {
+        try {
+          reminders.add(UserReminder.fromJson(m as Map));
+        } catch (_) {}
+      }
     } catch (_) {
       reminders = [];
     }

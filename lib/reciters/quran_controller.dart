@@ -175,7 +175,7 @@ class QuranController extends ChangeNotifier {
       final left = (sleepRemaining ?? Duration.zero) - const Duration(seconds: 1);
       if (left <= Duration.zero) {
         cancelSleep();
-        _player.pause();
+        unawaited(_player.pause().catchError((Object _) {}));
       } else {
         sleepRemaining = left;
         notifyListeners();

@@ -190,7 +190,11 @@ class RadioController extends ChangeNotifier {
   Future<void> _stopFully() async {
     _wantPlaying = false;
     _retryTimer?.cancel();
-    await _player.stop();
+    try {
+      await _player.stop();
+    } catch (_) {
+      // the sleep timer must still leave the app in a paused state
+    }
     _set(RadioStatus.paused);
   }
 
