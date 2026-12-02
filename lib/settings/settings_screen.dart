@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../alarm/alarm.dart';
+import '../diagnostics/error_log.dart';
 import '../prayer/calc.dart';
 import '../prayer/cities.dart';
 import '../prayer/service.dart';
@@ -314,6 +316,18 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   }
 
   // ------------------------------------------------------------ build
+  Future<void> _shareErrorLog() async {
+    final all = await ErrorLog.readAll();
+    if (!mounted) return;
+    if (all.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا توجد أخطاء مسجلة')));
+      return;
+    }
+    // Share only the newest part, so the share sheet is not handed a huge text.
+    final tail = all.length > 40000 ? all.substring(all.length - 40000) : all;
+    await Share.share(tail, subject: 'سجل أخطاء واستقم');
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = _s;
@@ -522,6 +536,11 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           WqCard(icon: Icons.info_outline_rounded, title: 'حول التطبيق', children: [
             const WqRow(first: true, title: 'واستقم', sub: 'الإصدار $kAppVersionAr'),
             const WqRow(title: 'المطوّر', sub: 'بلال محمد يسري'),
+            WqRow(
+              title: 'سجل الأخطاء',
+              sub: 'يُحفظ على الجهاز فقط، ولا يُرسل لأي مكان. انسخه أو شاركه عند طلب المساعدة',
+              onTap: _shareErrorLog,
+            ),
           ]),
         ],
       ),

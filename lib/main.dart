@@ -9,6 +9,8 @@ import 'package:flutter/services.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
 import 'alarm/alarm.dart';
+import 'clock_watch.dart';
+import 'diagnostics/error_log.dart';
 import 'radio/radio_controller.dart';
 import 'reciters/quran_controller.dart';
 import 'reminders/service.dart';
@@ -36,28 +38,47 @@ Future<Uint8List> buildMediaArt() async {
 }
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await JustAudioBackground.init(
-    androidNotificationChannelId: 'com.belal.quran_app.audio',
-    androidNotificationChannelName: 'التشغيل',
-    androidNotificationOngoing: true,
-    androidNotificationIcon: 'drawable/ic_stat_radio',
-  );
+  runZonedGuarded(() async {
+    WidgetsFlutterBinding.ensureInitialized();
+    ErrorLog.install();
+    await JustAudioBackground.init(
+      androidNotificationChannelId: 'com.belal.quran_app.audio',
+      androidNotificationChannelName: 'التشغيل',
+      androidNotificationOngoing: true,
+      androidNotificationIcon: 'drawable/ic_stat_radio',
+    );
+    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      systemNavigationBarColor: AppColors.emeraldDark,
+      systemNavigationBarIconBrightness: Brightness.light,
+    ));
+    runApp(const QuranApp());
+    // Heavy work waits until the first frame is on screen.
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_startInBackground()));
+  }, (error, stack) => ErrorLog.record(error, stack, context: 'zone'));
+}
+
+/// Work that is not needed to show the first screen: the media picture and the
+/// rebuild of the reminders, which renders the cards. It runs a moment after
+/// the first frame, so the app opens without waiting for it.
+Future<void> _startInBackground() async {
+  await Future<void>.delayed(const Duration(milliseconds: 800));
   try {
     final dir = await getApplicationSupportDirectory();
     final f = File('${dir.path}/notification_art.png');
     await f.writeAsBytes(await buildMediaArt(), flush: true);
     RadioController.artUri = Uri.file(f.path);
     QuranController.artUri = Uri.file(f.path);
-  } catch (_) {}
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
-    systemNavigationBarColor: AppColors.emeraldDark,
-    systemNavigationBarIconBrightness: Brightness.light,
-  ));
-  runApp(const QuranApp());
+  } catch (e, s) {
+    ErrorLog.record(e, s, context: 'media art');
+  }
   // Keep the reminders scheduled (also after the app was closed for days).
+  try {
+    if (await ClockWatch.changedSinceLastCheck()) await ClockWatch.rebuildPrayerAlerts();
+  } catch (e, s) {
+    ErrorLog.record(e, s, context: 'clock');
+  }
   unawaited(ReminderService.shared.reschedule());
   unawaited(AlarmService.rescheduleAll());
 }
@@ -80,8 +101,11 @@ class QuranApp extends StatelessWidget {
 /// Draws the whole app a little smaller than the system default, so the
 /// elements and the text are not oversized on phones. The app lays itself out
 /// in a slightly bigger space and is then scaled down, so every size keeps its
-/// proportions. The system font size is honoured but capped at normal.
+/// proportions. The system font size is honoured, kept between these limits so
+/// large phone font settings stay readable without breaking the layouts.
 const double kUiScale = 0.8;
+const double kMinTextScale = 0.85;
+const double kMaxTextScale = 1.3;
 
 class UiScale extends StatelessWidget {
   const UiScale({super.key, required this.child});
@@ -98,7 +122,7 @@ class UiScale extends StatelessWidget {
       viewPadding: mq.viewPadding / s,
       viewInsets: mq.viewInsets / s,
       systemGestureInsets: mq.systemGestureInsets / s,
-      textScaler: TextScaler.linear(sys > 1.0 ? 1.0 : sys),
+      textScaler: TextScaler.linear(sys.clamp(kMinTextScale, kMaxTextScale).toDouble()),
     );
     // The outer box keeps the real screen size and lets the bigger layout
     // overflow it; the scaled layout is what receives the touches, so the
