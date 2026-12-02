@@ -271,19 +271,22 @@ class AlarmService {
       await _cancelRange(kUserBase, kEyeBase + 99);
       final now = DateTime.now();
 
-      for (var i = 0; i < st.reminders.length && i < 200; i++) {
-        final r = st.reminders[i];
-        final id = kUserBase + i * 2;
-        if (r.when.isAfter(now)) {
-          if (r.ring.ring) {
-            await ensureChannel(r.ring);
-            final info = RingInfo(id, r.title, 'حان موعد التذكير', r.ring);
-            await NotificationHub.zoned(id, r.title, 'حان موعد التذكير', r.when, ringDetails(r.ring),
-                payload: info.encode(), alarm: true);
-          } else {
-            await NotificationHub.zoned(
-                id, r.title, 'حان موعد التذكير', r.when, plainDetails(kUserChannel, 'تذكيراتي'));
-          }
+      // Only reminders still ahead of us are scheduled, and only they count
+      // toward the cap. Past ones stay in the list but no longer use up slots.
+      var slot = 0;
+      for (final r in st.reminders) {
+        if (slot >= 200) break;
+        if (!r.when.isAfter(now)) continue;
+        final id = kUserBase + slot * 2;
+        slot++;
+        if (r.ring.ring) {
+          await ensureChannel(r.ring);
+          final info = RingInfo(id, r.title, 'حان موعد التذكير', r.ring);
+          await NotificationHub.zoned(id, r.title, 'حان موعد التذكير', r.when, ringDetails(r.ring),
+              payload: info.encode(), alarm: true);
+        } else {
+          await NotificationHub.zoned(
+              id, r.title, 'حان موعد التذكير', r.when, plainDetails(kUserChannel, 'تذكيراتي'));
         }
         if (r.advanceMin > 0) {
           final early = r.when.subtract(Duration(minutes: r.advanceMin));

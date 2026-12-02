@@ -74,7 +74,9 @@ class PrayerService {
   // is forgotten so the next call tries again.
   Future<void>? _initFuture;
   static const _channelId = 'wastaqim_prayer_v1';
-  static const _days = 10;
+  // About three weeks ahead, so a phone that is not opened for a while still
+  // gets its prayer alerts.
+  static const _days = 21;
 
   Future<void> init() {
     return _initFuture ??= _init().catchError((Object e) {
@@ -124,7 +126,7 @@ class PrayerService {
         ),
       );
 
-  /// Schedules the next ten days of alerts. Safe to call again any time: it
+  /// Schedules the next three weeks of alerts. Safe to call again any time: it
   /// replaces everything it scheduled before.
   Future<int> scheduleAll(PrayerSettings s) async {
     await init();
