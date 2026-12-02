@@ -50,8 +50,16 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
 
   @override
   void dispose() {
-    _debounce?.cancel();
-    _alarmDebounce?.cancel();
+    // A change made less than 700 ms before leaving the screen is applied now,
+    // not thrown away (the new values are already held in memory).
+    if (_debounce?.isActive ?? false) {
+      _debounce!.cancel();
+      ReminderService.shared.reschedule();
+    }
+    if (_alarmDebounce?.isActive ?? false) {
+      _alarmDebounce!.cancel();
+      AlarmService.rescheduleAll();
+    }
     WidgetsBinding.instance.removeObserver(this);
     _s.removeListener(_r);
     _p.removeListener(_r);

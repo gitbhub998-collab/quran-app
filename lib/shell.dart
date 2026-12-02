@@ -115,106 +115,114 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Column(
-        children: [
-          Expanded(
-            child: ListenableBuilder(
-              listenable: widget.miniVisible ?? QuranController.shared,
-              builder: (context, _) {
-                final shown = widget.miniVisible?.value ??
-                    (QuranController.shared.surah != null &&
-                        QuranController.shared.reciter != null);
-                final pages = widget.pages ??
-                    const [
-                      RadioScreen(bottomReserve: kMiniPlayerHeight),
-                      RecitersHome(),
-                      PrayerScreen(),
-                      RemindersScreen(),
-                      SettingsScreen()
-                    ];
-                return Stack(
-                  children: [
-                    // The radio page keeps its full size and place: the mini
-                    // player floats over its reserved bottom strip. The other
-                    // pages make room for it.
-                    Positioned.fill(
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          for (var i = 0; i < pages.length; i++)
-                            _TabSlot(
-                              active: i == _tab,
-                              // pages enter from the side their tab sits on
-                              dx: _tab > _from ? -0.05 : 0.05,
-                              child: i == 0
-                                  ? pages[i]
-                                  : Padding(
-                                      padding: EdgeInsets.only(bottom: shown ? kMiniPlayerHeight : 0),
-                                      child: pages[i],
-                                    ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      child: widget.mini ?? MiniPlayer(controller: QuranController.shared),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.emeraldDark,
-              border: Border(top: BorderSide(color: AppColors.goldDeep.withValues(alpha: 0.55), width: 1.5)),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
-                child: SizedBox(
-                  height: 62,
-                  child: Stack(
+    // Android back on a tab other than the first one goes to the first tab
+    // instead of closing the app.
+    return PopScope(
+      canPop: _tab == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _tab != 0) _go(0);
+      },
+      child: Scaffold(
+        body: Column(
+          children: [
+            Expanded(
+              child: ListenableBuilder(
+                listenable: widget.miniVisible ?? QuranController.shared,
+                builder: (context, _) {
+                  final shown = widget.miniVisible?.value ??
+                      (QuranController.shared.surah != null &&
+                          QuranController.shared.reciter != null);
+                  final pages = widget.pages ??
+                      const [
+                        RadioScreen(bottomReserve: kMiniPlayerHeight),
+                        RecitersHome(),
+                        PrayerScreen(),
+                        RemindersScreen(),
+                        SettingsScreen()
+                      ];
+                  return Stack(
                     children: [
+                      // The radio page keeps its full size and place: the mini
+                      // player floats over its reserved bottom strip. The other
+                      // pages make room for it.
                       Positioned.fill(
-                        child: AnimatedAlign(
-                          duration: const Duration(milliseconds: 200),
-                          curve: Curves.easeOutCubic,
-                          alignment: AlignmentDirectional(-1 + 2 * _tab / 4, 0),
-                          child: FractionallySizedBox(
-                            widthFactor: 0.2,
-                            heightFactor: 1,
-                            child: Container(
-                              margin: const EdgeInsets.symmetric(horizontal: 2),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFE2BF6A),
-                                borderRadius: BorderRadius.circular(22),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            for (var i = 0; i < pages.length; i++)
+                              _TabSlot(
+                                active: i == _tab,
+                                // pages enter from the side their tab sits on
+                                dx: _tab > _from ? -0.05 : 0.05,
+                                child: i == 0
+                                    ? pages[i]
+                                    : Padding(
+                                        padding: EdgeInsets.only(bottom: shown ? kMiniPlayerHeight : 0),
+                                        child: pages[i],
+                                      ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: widget.mini ?? MiniPlayer(controller: QuranController.shared),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                color: AppColors.emeraldDark,
+                border: Border(top: BorderSide(color: AppColors.goldDeep.withValues(alpha: 0.55), width: 1.5)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
+                  child: SizedBox(
+                    height: 62,
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: AnimatedAlign(
+                            duration: const Duration(milliseconds: 200),
+                            curve: Curves.easeOutCubic,
+                            alignment: AlignmentDirectional(-1 + 2 * _tab / 4, 0),
+                            child: FractionallySizedBox(
+                              widthFactor: 0.2,
+                              heightFactor: 1,
+                              child: Container(
+                                margin: const EdgeInsets.symmetric(horizontal: 2),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFE2BF6A),
+                                  borderRadius: BorderRadius.circular(22),
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      Row(
-                        children: [
-                          _item(0, Icons.radio_rounded, 'الإذاعة'),
-                          _item(1, Icons.mic_none_rounded, 'القرّاء'),
-                          _item(2, Icons.schedule_rounded, 'الصلاة'),
-                          _item(3, Icons.today_rounded, 'اليوم'),
-                          _item(4, Icons.tune_rounded, 'الإعدادات'),
-                        ],
-                      ),
-                    ],
+                        Row(
+                          children: [
+                            _item(0, Icons.radio_rounded, 'الإذاعة'),
+                            _item(1, Icons.mic_none_rounded, 'القرّاء'),
+                            _item(2, Icons.schedule_rounded, 'الصلاة'),
+                            _item(3, Icons.today_rounded, 'اليوم'),
+                            _item(4, Icons.tune_rounded, 'الإعدادات'),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
