@@ -13,7 +13,6 @@ import 'reminders/reminders_ui.dart';
 import 'radio/radio_screen.dart';
 import 'reciters/quran_controller.dart';
 import 'reciters/reciters_ui.dart';
-import 'reminders/service.dart';
 import 'reminders/settings.dart' show kTestIntervalSeconds;
 import 'setup_screen.dart';
 import 'theme.dart';
