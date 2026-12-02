@@ -80,8 +80,11 @@ class QuranApp extends StatelessWidget {
 /// Draws the whole app a little smaller than the system default, so the
 /// elements and the text are not oversized on phones. The app lays itself out
 /// in a slightly bigger space and is then scaled down, so every size keeps its
-/// proportions. The system font size is honoured but capped at normal.
+/// proportions. The system font size is honoured, kept between these limits so
+/// large phone font settings stay readable without breaking the layouts.
 const double kUiScale = 0.8;
+const double kMinTextScale = 0.85;
+const double kMaxTextScale = 1.3;
 
 class UiScale extends StatelessWidget {
   const UiScale({super.key, required this.child});
@@ -98,7 +101,7 @@ class UiScale extends StatelessWidget {
       viewPadding: mq.viewPadding / s,
       viewInsets: mq.viewInsets / s,
       systemGestureInsets: mq.systemGestureInsets / s,
-      textScaler: TextScaler.linear(sys > 1.0 ? 1.0 : sys),
+      textScaler: TextScaler.linear(sys.clamp(kMinTextScale, kMaxTextScale).toDouble()),
     );
     // The outer box keeps the real screen size and lets the bigger layout
     // overflow it; the scaled layout is what receives the touches, so the
