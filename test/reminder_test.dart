@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/reminders/card_renderer.dart';
 import 'package:quran_app/reminders/content.dart';
+import 'package:quran_app/reminders/rotation.dart';
 import 'package:quran_app/reminders/service.dart';
 import 'package:quran_app/reminders/settings.dart';
 
@@ -37,20 +38,32 @@ void main() {
     expect(all[5], DateTime(2026, 11, 29, 23));
   });
 
-  test('rotation: verse, dhikr, dua, and the photo moves on every time', () {
+  test('rotation: kinds in order, every entry reached in one pass, photos shuffled', () {
     final kinds = [for (var i = 0; i < 9; i++) rotationFor(i).kind];
     expect(kinds, [0, 1, 2, 0, 1, 2, 0, 1, 2]);
-    expect([for (var i = 0; i < 4; i++) rotationFor(i * 3).index], [0, 1, 2, 3]);
-    final photos = [for (var i = 0; i < 28; i++) rotationFor(i).photo];
-    expect(photos.take(14).toSet().length, 14);
-    expect(photos[14], photos[0]);
-    // the same kind never shows the same photo twice in a row
-    for (var i = 3; i < 60; i++) {
-      expect(rotationFor(i).photo, isNot(rotationFor(i - 3).photo));
+    // one full pass through the verses covers all 57 without repeats
+    final verses = [for (var i = 0; i < kVerses.length; i++) rotationFor(i * 3).index];
+    expect(verses.toSet().length, kVerses.length);
+    expect(verses.every((x) => x >= 0 && x < kVerses.length), isTrue);
+    // the order is shuffled, not 0, 1, 2 ...
+    expect(verses.take(10).toList(), isNot([for (var i = 0; i < 10; i++) i]));
+    // the next pass uses a different order
+    final pass2 = [for (var i = 0; i < kVerses.length; i++) rotationFor((kVerses.length + i) * 3).index];
+    expect(pass2, isNot(verses));
+    // each block of 14 cards uses all 14 photos once
+    for (var block = 0; block < 3; block++) {
+      final photos = [for (var i = 0; i < kPhotoCount; i++) rotationFor(block * kPhotoCount + i).photo];
+      expect(photos.toSet().length, kPhotoCount);
     }
-    // every entry exists
-    for (var i = 0; i < 200; i++) {
-      expect(entryFor(rotationFor(i)).text.isNotEmpty, isTrue);
+    expect(kLooks.length, kPhotoCount);
+    // the same seq always gives the same card
+    expect(rotationFor(100).index, rotationFor(100).index);
+    expect(rotationFor(100).photo, rotationFor(100).photo);
+    // every entry exists and every index is in range
+    for (var i = 0; i < 400; i++) {
+      final r = rotationFor(i);
+      expect(r.index, inInclusiveRange(0, kKindLengths[r.kind] - 1));
+      expect(entryFor(r).text.isNotEmpty, isTrue);
     }
   });
 

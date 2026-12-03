@@ -13,6 +13,7 @@ import '../schedule_lock.dart';
 import 'card_renderer.dart';
 import 'content.dart';
 import 'hub.dart';
+import 'rotation.dart';
 import 'settings.dart';
 
 const List<String> kKindTitles = ['آية اليوم', 'ذكر', 'دعاء'];
