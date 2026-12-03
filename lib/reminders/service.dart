@@ -8,9 +8,12 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../alarm/alarm.dart';
+import '../alarm/budget.dart';
+import '../schedule_lock.dart';
 import 'card_renderer.dart';
 import 'content.dart';
 import 'hub.dart';
+import 'rotation.dart';
 import 'settings.dart';
 
 const List<String> kKindTitles = ['آية اليوم', 'ذكر', 'دعاء'];
@@ -40,7 +43,7 @@ class ReminderService {
   // app refills them whenever it opens; this only has to bridge days of not
   // opening it. Test builds keep the short batch so the emulator run is fast.
   static int get _slots => kTestIntervalSeconds > 0 ? 36 : 60;
-  static int get _waterSlots => kTestIntervalSeconds > 0 ? 24 : 72;
+  static int get _waterSlots => kTestIntervalSeconds > 0 ? 24 : 60;
   static const _version = 'v2';
   bool _busy = false;
   bool _again = false;
@@ -95,10 +98,13 @@ class ReminderService {
     }
     _busy = true;
     try {
-      do {
-        _again = false;
-        await _rescheduleOnce();
-      } while (_again);
+      final lock = await ScheduleLock.named('reminders');
+      await lock.run(() async {
+        do {
+          _again = false;
+          await _rescheduleOnce();
+        } while (_again);
+      });
     } catch (e) {
       debugPrint('reminder reschedule failed: $e');
     } finally {
@@ -124,20 +130,17 @@ class ReminderService {
 
     // ---- verse / dhikr / dua
     if (s.enabled && s.kinds.any((k) => k)) {
-      var next = prefs.getInt('rm_next_seq') ?? 0;
       final old = (jsonDecode(prefs.getString('rm_slots') ?? '[]') as List).cast<List>();
-      for (final o in old) {
-        if (DateTime.fromMillisecondsSinceEpoch(o[1] as int).isBefore(now) && (o[0] as int) >= next) {
-          next = (o[0] as int) + 1;
-        }
-      }
+      final next = nextRotationSeq(prefs.getInt('rm_next_seq') ?? 0, old, now.millisecondsSinceEpoch);
+      final rotationCount = grantedCount(ScheduleKind.rotation, _slots);
+      logTrimmed(ScheduleKind.rotation, _slots - rotationCount);
       final times = buildSlots(
         from: now,
         intervalSec: s.intervalSec,
         quietOn: s.quietOn,
         quietStart: s.quietStart,
         quietEnd_: s.quietEnd,
-        count: _slots,
+        count: rotationCount,
       );
       // Every picture is made first. Only when all of them are ready are the
       // old reminders removed, so a failed render never leaves the phone with
@@ -224,13 +227,15 @@ class ReminderService {
       final secs = kTestIntervalSeconds > 0 && s.waterIntervalMin == 0
           ? kTestIntervalSeconds
           : s.waterIntervalMin * 60;
+      final waterCount = grantedCount(ScheduleKind.water, _waterSlots);
+      logTrimmed(ScheduleKind.water, _waterSlots - waterCount);
       final times = buildSlots(
         from: from,
         intervalSec: secs,
         quietOn: s.quietOn,
         quietStart: s.quietStart,
         quietEnd_: s.quietEnd,
-        count: _waterSlots,
+        count: waterCount,
       );
       await _cancelRange(kWaterBase, kWaterBase + 499);
       final saved = <List<int>>[];

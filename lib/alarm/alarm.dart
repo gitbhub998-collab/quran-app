@@ -5,12 +5,17 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../diagnostics/error_log.dart';
 import '../reminders/hub.dart';
 import '../reminders/settings.dart';
+import '../schedule_lock.dart';
+import 'budget.dart';
 
 /// Notification ids: my reminders 4000-4499 (two per reminder), qiyam 4500-4599,
-/// eye rest 4600-4699, snoozed alarms 4700-4789, alarm test 4790.
-const int kUserBase = 4000, kQiyamBase = 4500, kEyeBase = 4600, kSnoozeBase = 4700, kRingTestId = 4790;
+/// eye rest 4600-4699, alarm test 4790. A snoozed alarm uses kSnoozeBase plus
+/// the id of the alarm it came from, so the ids never collide.
+const int kUserBase = 4000, kQiyamBase = 4500, kEyeBase = 4600, kRingTestId = 4790;
+const int kSnoozeBase = 5000;
 const String kRingPhone = 'wq_alarm_phone_v1';
 const String kRingQiyam = 'wq_alarm_qiyam_v1';
 const String kUserChannel = 'wastaqim_user_v1';
@@ -74,19 +79,23 @@ class UserReminder {
 /// What a ringing notification carries, so stop and snooze work even when the
 /// app is closed.
 class RingInfo {
-  RingInfo(this.id, this.title, this.body, this.cfg);
+  RingInfo(this.id, this.title, this.body, this.cfg, {int? origin}) : origin = origin ?? id;
   final int id;
+  // The id of the original alarm; a snooze of a snooze keeps it.
+  final int origin;
   final String title, body;
   final RingConfig cfg;
 
-  String encode() => 'ring:${jsonEncode({'id': id, 't': title, 'b': body, 'c': cfg.toJson()})}';
+  String encode() =>
+      'ring:${jsonEncode({'id': id, 'o': origin, 't': title, 'b': body, 'c': cfg.toJson()})}';
 
   static RingInfo? parse(String? payload) {
     if (payload == null || !payload.startsWith('ring:')) return null;
     try {
       final m = jsonDecode(payload.substring(5)) as Map;
-      return RingInfo(m['id'] as int, m['t'] as String, m['b'] as String,
-          RingConfig.fromJson((m['c'] as Map?) ?? const {}));
+      final id = m['id'] as int;
+      return RingInfo(id, m['t'] as String, m['b'] as String,
+          RingConfig.fromJson((m['c'] as Map?) ?? const {}), origin: (m['o'] as int?) ?? id);
     } catch (_) {
       return null;
     }
@@ -270,6 +279,15 @@ class AlarmService {
   /// Rebuilds everything scheduled by this part. Safe to call at any time.
   static Future<void> rescheduleAll() async {
     try {
+      final lock = await ScheduleLock.named('alarms');
+      await lock.run(_rescheduleAll);
+    } catch (e, s) {
+      ErrorLog.record(e, s, context: 'alarm reschedule');
+    }
+  }
+
+  static Future<void> _rescheduleAll() async {
+    try {
       await NotificationHub.init();
       await ensureBasicChannels();
       final st = AlarmStore.shared;
@@ -277,12 +295,31 @@ class AlarmService {
       await _cancelRange(kUserBase, kEyeBase + 99);
       final now = DateTime.now();
 
-      // Only reminders still ahead of us are scheduled, and only they count
-      // toward the cap. Past ones stay in the list but no longer use up slots.
+      // Qiyam goes first in the alarm share (one per day), then my reminders
+      // take what is left. Past reminders stay in the list but use no slots.
+      final qiyam = <(int, DateTime)>[];
+      if (st.qiyamOn) {
+        for (var d = 0; d < 30; d++) {
+          final t = DateTime(now.year, now.month, now.day + d, st.qiyamMin ~/ 60, st.qiyamMin % 60);
+          if (t.isAfter(now)) qiyam.add((d, t));
+        }
+      }
+      final qiyamCount = grantedCount(ScheduleKind.alarm, qiyam.length);
+      logTrimmed(ScheduleKind.alarm, qiyam.length - qiyamCount);
+      var left = kShares[ScheduleKind.alarm]! - qiyamCount;
+
       var slot = 0;
+      var dropped = 0;
       for (final r in st.reminders) {
-        if (slot >= 200) break;
         if (!r.when.isAfter(now)) continue;
+        final early = r.advanceMin > 0 ? r.when.subtract(Duration(minutes: r.advanceMin)) : null;
+        final withEarly = early != null && early.isAfter(now);
+        final need = withEarly ? 2 : 1;
+        if (slot >= 200 || left < need) {
+          dropped++;
+          continue;
+        }
+        left -= need;
         final id = kUserBase + slot * 2;
         slot++;
         if (r.ring.ring) {
@@ -294,20 +331,16 @@ class AlarmService {
           await NotificationHub.zoned(
               id, r.title, 'حان موعد التذكير', r.when, plainDetails(kUserChannel, 'تذكيراتي'));
         }
-        if (r.advanceMin > 0) {
-          final early = r.when.subtract(Duration(minutes: r.advanceMin));
-          if (early.isAfter(now)) {
-            await NotificationHub.zoned(id + 1, r.title, 'تذكير ${adviceText(r.advanceMin)}', early,
-                plainDetails(kUserChannel, 'تذكيراتي'));
-          }
+        if (withEarly) {
+          await NotificationHub.zoned(id + 1, r.title, 'تذكير ${adviceText(r.advanceMin)}', early,
+              plainDetails(kUserChannel, 'تذكيراتي'));
         }
       }
+      logTrimmed(ScheduleKind.alarm, dropped);
 
-      if (st.qiyamOn) {
+      if (qiyamCount > 0) {
         await ensureChannel(st.qiyamRing);
-        for (var d = 0; d < 30; d++) {
-          final t = DateTime(now.year, now.month, now.day + d, st.qiyamMin ~/ 60, st.qiyamMin % 60);
-          if (!t.isAfter(now)) continue;
+        for (final (d, t) in qiyam.take(qiyamCount)) {
           final id = kQiyamBase + d;
           final info = RingInfo(id, 'قيام الليل', 'قم لتصلّي ما تيسّر لك', st.qiyamRing);
           await NotificationHub.zoned(id, 'قيام الليل', 'قم لتصلّي ما تيسّر لك', t, ringDetails(st.qiyamRing),
@@ -317,7 +350,9 @@ class AlarmService {
 
       if (st.eyeOn) {
         final slots = eyeSlots(now);
-        for (var i = 0; i < slots.length; i++) {
+        final eyeCount = grantedCount(ScheduleKind.eye, slots.length);
+        logTrimmed(ScheduleKind.eye, slots.length - eyeCount);
+        for (var i = 0; i < eyeCount; i++) {
           await NotificationHub.zoned(kEyeBase + i, 'راحة العين', 'انظر بعيدًا عشرين ثانية ثم أكمل',
               slots[i], plainDetails(kEyeChannel, 'راحة العين'));
         }
@@ -344,14 +379,17 @@ class AlarmService {
 
 /// The two buttons of a ringing alarm, also used when the app is closed.
 class AlarmActions {
+  /// Alarm ids are unique below 5000, so this is unique for every alarm.
+  static int snoozeIdFor(int origin) => kSnoozeBase + origin;
+
   static Future<void> snooze(String? payload) async {
     final info = RingInfo.parse(payload);
     if (info == null) return;
     await NotificationHub.init();
     await AlarmService.ensureChannel(info.cfg);
-    final id = kSnoozeBase + (info.id % 89);
+    final id = AlarmActions.snoozeIdFor(info.origin);
     final secs = kTestIntervalSeconds > 0 ? 20 : info.cfg.snoozeMin * 60;
-    final again = RingInfo(id, info.title, info.body, info.cfg);
+    final again = RingInfo(id, info.title, info.body, info.cfg, origin: info.origin);
     await NotificationHub.zoned(id, info.title, info.body, DateTime.now().add(Duration(seconds: secs)),
         AlarmService.ringDetails(info.cfg),
         payload: again.encode(), alarm: true);

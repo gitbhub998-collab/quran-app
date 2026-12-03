@@ -57,18 +57,6 @@ List<DateTime> buildSlots({
   return out;
 }
 
-/// Rotation: verse, then dhikr, then dua, then verse again. The background
-/// photo moves on by one every time, over all 14 photos.
-class RotationItem {
-  const RotationItem(this.kind, this.index, this.photo);
-  final int kind; // 0 verse, 1 dhikr, 2 dua
-  final int index; // position in that kind's list (before the modulo)
-  final int photo; // 0..13
-}
-
-RotationItem rotationFor(int seq) =>
-    RotationItem(seq % 3, seq ~/ 3, seq % 14);
-
 /// The reminder choices, saved on the phone.
 class ReminderSettings extends ChangeNotifier {
   ReminderSettings._();
