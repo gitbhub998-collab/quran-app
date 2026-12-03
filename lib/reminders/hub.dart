@@ -2,11 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show Color;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../alarm/alarm.dart';
+import '../diagnostics/error_log.dart';
 import 'settings.dart';
 
 /// Notification ids: prayer 1000-1999, water 2000-2499, water progress 2500,
@@ -158,30 +160,21 @@ class NotificationHub {
 /// the app is closed (a separate isolate, so it only uses saved settings).
 @pragma('vm:entry-point')
 Future<void> onNotificationResponse(NotificationResponse r) async {
-  // ignore: avoid_print
-  print('wq_action start: ${r.actionId} ${r.notificationResponseType}');
+  if (kDebugMode) debugPrint('notification action: ${r.actionId}');
   try {
     if (r.actionId == kActionDrink) {
-      final n = await WaterActions.drink();
-      // ignore: avoid_print
-      print('wq_action drink ok: $n');
+      await WaterActions.drink();
     } else if (r.actionId == kActionSnooze) {
       await WaterActions.snooze(r.payload);
-      // ignore: avoid_print
-      print('wq_action snooze ok');
     } else if (r.actionId == kRingSnooze) {
       await AlarmActions.snooze(r.payload);
-      // ignore: avoid_print
-      print('wq_action ring snooze ok');
     } else if (r.actionId == kRingStop) {
-      // ignore: avoid_print
-      print('wq_action ring stop ok');
+      // Nothing to do here: the ring screen handles stop.
     } else if ((r.actionId ?? '').isEmpty && (r.payload ?? '').startsWith('ring:')) {
       kRingTap.value = r.payload;
     }
   } catch (e, st) {
-    // ignore: avoid_print
-    print('wq_action error: $e $st');
+    ErrorLog.record(e, st, context: 'notification action');
   }
 }
 
