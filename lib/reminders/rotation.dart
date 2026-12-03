@@ -50,3 +50,17 @@ RotationItem rotationFor(int seq) {
 
 /// Number of entries in verses, dhikr and duas, in kind order.
 final List<int> kKindLengths = [kVerses.length, kDhikr.length, kDuas.length];
+
+/// The first sequence number not yet shown. [stored] is the saved position;
+/// any reminder in [saved] (pairs of seq and time in ms) that is already past
+/// moves the position beyond it. Reminders still ahead are planned again from
+/// the same position, so they keep the same cards.
+int nextRotationSeq(int stored, List<List> saved, int nowMs) {
+  var next = stored;
+  for (final o in saved) {
+    final seq = o[0] as int;
+    final at = o[1] as int;
+    if (at < nowMs && seq >= next) next = seq + 1;
+  }
+  return next;
+}

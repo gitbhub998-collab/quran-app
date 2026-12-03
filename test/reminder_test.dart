@@ -119,4 +119,29 @@ void main() {
     expect(f!.image.width, kOutW.toInt());
     expect(f.image.height, kTextOutH.toInt());
   });
+
+  test('rotation position: saved start is kept, past cards move it on, future cards do not', () {
+    // nothing saved yet: start at 0
+    expect(nextRotationSeq(0, const [], 1000), 0);
+    // future cards planned from 0 are planned again from 0 (same cards)
+    expect(nextRotationSeq(0, const [[0, 5000], [1, 6000]], 1000), 0);
+    // cards 0..2 are past: the next card to show is 3
+    expect(nextRotationSeq(0, const [[0, 100], [1, 200], [2, 300], [3, 5000]], 1000), 3);
+    // a stored position beyond every saved card is kept
+    expect(nextRotationSeq(40, const [[10, 100]], 1000), 40);
+    // a past card below the stored position does not move it back
+    expect(nextRotationSeq(7, const [[2, 100]], 1000), 7);
+    // the cards around the rotation never repeat when the position is saved and read back
+    var pos = 0;
+    final shown = <int>{};
+    for (var round = 0; round < 5; round++) {
+      final planned = [for (var i = 0; i < 4; i++) pos + i];
+      // only the first two of this round are shown before the next refresh
+      final saved = [for (final seq in planned) [seq, seq < pos + 2 ? 100 : 9000]];
+      pos = nextRotationSeq(pos, saved, 1000);
+      for (final seq in planned.take(2)) {
+        expect(shown.add(seq), isTrue, reason: 'card $seq shown twice');
+      }
+    }
+  });
 }

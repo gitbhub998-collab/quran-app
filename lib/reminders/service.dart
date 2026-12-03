@@ -130,13 +130,8 @@ class ReminderService {
 
     // ---- verse / dhikr / dua
     if (s.enabled && s.kinds.any((k) => k)) {
-      var next = prefs.getInt('rm_next_seq') ?? 0;
       final old = (jsonDecode(prefs.getString('rm_slots') ?? '[]') as List).cast<List>();
-      for (final o in old) {
-        if (DateTime.fromMillisecondsSinceEpoch(o[1] as int).isBefore(now) && (o[0] as int) >= next) {
-          next = (o[0] as int) + 1;
-        }
-      }
+      final next = nextRotationSeq(prefs.getInt('rm_next_seq') ?? 0, old, now.millisecondsSinceEpoch);
       final rotationCount = grantedCount(ScheduleKind.rotation, _slots);
       logTrimmed(ScheduleKind.rotation, _slots - rotationCount);
       final times = buildSlots(
