@@ -332,7 +332,7 @@ class AlarmService {
               id, r.title, 'حان موعد التذكير', r.when, plainDetails(kUserChannel, 'تذكيراتي'));
         }
         if (withEarly) {
-          await NotificationHub.zoned(id + 1, r.title, 'تذكير ${adviceText(r.advanceMin)}', early!,
+          await NotificationHub.zoned(id + 1, r.title, 'تذكير ${adviceText(r.advanceMin)}', early,
               plainDetails(kUserChannel, 'تذكيراتي'));
         }
       }
