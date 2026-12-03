@@ -49,7 +49,23 @@ class ReminderService {
     final base = await getApplicationSupportDirectory();
     final d = Directory('${base.path}/rm_cards_$_version');
     if (!d.existsSync()) d.createSync(recursive: true);
+    _removeOldVersions(base);
     return d;
+  }
+
+  /// Folders of card pictures from earlier versions are never read again. They
+  /// used to stay on the phone after every update, so they are removed here.
+  void _removeOldVersions(Directory base) {
+    try {
+      for (final e in base.listSync()) {
+        final n = e.path.split('/').last;
+        if (e is Directory && n.startsWith('rm_cards_') && n != 'rm_cards_$_version') {
+          e.deleteSync(recursive: true);
+        }
+      }
+    } catch (_) {
+      // Cleaning up is best effort; a folder that cannot be removed waits.
+    }
   }
 
   /// Writes a card picture once. It is written to a temporary file first and
