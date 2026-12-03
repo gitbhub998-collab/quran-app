@@ -5,8 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../diagnostics/error_log.dart';
 import '../reminders/hub.dart';
 import '../reminders/settings.dart';
+import '../schedule_lock.dart';
 import 'budget.dart';
 
 /// Notification ids: my reminders 4000-4499 (two per reminder), qiyam 4500-4599,
@@ -276,6 +278,15 @@ class AlarmService {
 
   /// Rebuilds everything scheduled by this part. Safe to call at any time.
   static Future<void> rescheduleAll() async {
+    try {
+      final lock = await ScheduleLock.named('alarms');
+      await lock.run(_rescheduleAll);
+    } catch (e, s) {
+      ErrorLog.record(e, s, context: 'alarm reschedule');
+    }
+  }
+
+  static Future<void> _rescheduleAll() async {
     try {
       await NotificationHub.init();
       await ensureBasicChannels();

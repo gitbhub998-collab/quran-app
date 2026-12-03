@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../alarm/alarm.dart';
 import '../alarm/budget.dart';
+import '../schedule_lock.dart';
 import 'card_renderer.dart';
 import 'content.dart';
 import 'hub.dart';
@@ -96,10 +97,13 @@ class ReminderService {
     }
     _busy = true;
     try {
-      do {
-        _again = false;
-        await _rescheduleOnce();
-      } while (_again);
+      final lock = await ScheduleLock.named('reminders');
+      await lock.run(() async {
+        do {
+          _again = false;
+          await _rescheduleOnce();
+        } while (_again);
+      });
     } catch (e) {
       debugPrint('reminder reschedule failed: $e');
     } finally {

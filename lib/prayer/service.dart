@@ -5,6 +5,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../reminders/hub.dart';
+import '../schedule_lock.dart';
 import 'calc.dart';
 import 'cities.dart';
 import 'settings.dart';
@@ -129,6 +130,15 @@ class PrayerService {
   /// Schedules the next three weeks of alerts. Safe to call again any time: it
   /// replaces everything it scheduled before.
   Future<int> scheduleAll(PrayerSettings s) async {
+    var count = 0;
+    final lock = await ScheduleLock.named('prayer');
+    await lock.run(() async {
+      count = await _scheduleAllLocked(s);
+    });
+    return count;
+  }
+
+  Future<int> _scheduleAllLocked(PrayerSettings s) async {
     await init();
     // Only the prayer alerts: the reminders and water use other ids.
     for (final p in await _n.pendingNotificationRequests()) {
