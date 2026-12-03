@@ -9,8 +9,10 @@ import '../reminders/hub.dart';
 import '../reminders/settings.dart';
 
 /// Notification ids: my reminders 4000-4499 (two per reminder), qiyam 4500-4599,
-/// eye rest 4600-4699, snoozed alarms 4700-4789, alarm test 4790.
-const int kUserBase = 4000, kQiyamBase = 4500, kEyeBase = 4600, kSnoozeBase = 4700, kRingTestId = 4790;
+/// eye rest 4600-4699, alarm test 4790. A snoozed alarm uses kSnoozeBase plus
+/// the id of the alarm it came from, so the ids never collide.
+const int kUserBase = 4000, kQiyamBase = 4500, kEyeBase = 4600, kRingTestId = 4790;
+const int kSnoozeBase = 5000;
 const String kRingPhone = 'wq_alarm_phone_v1';
 const String kRingQiyam = 'wq_alarm_qiyam_v1';
 const String kUserChannel = 'wastaqim_user_v1';
@@ -74,19 +76,23 @@ class UserReminder {
 /// What a ringing notification carries, so stop and snooze work even when the
 /// app is closed.
 class RingInfo {
-  RingInfo(this.id, this.title, this.body, this.cfg);
+  RingInfo(this.id, this.title, this.body, this.cfg, {int? origin}) : origin = origin ?? id;
   final int id;
+  // The id of the original alarm; a snooze of a snooze keeps it.
+  final int origin;
   final String title, body;
   final RingConfig cfg;
 
-  String encode() => 'ring:${jsonEncode({'id': id, 't': title, 'b': body, 'c': cfg.toJson()})}';
+  String encode() =>
+      'ring:${jsonEncode({'id': id, 'o': origin, 't': title, 'b': body, 'c': cfg.toJson()})}';
 
   static RingInfo? parse(String? payload) {
     if (payload == null || !payload.startsWith('ring:')) return null;
     try {
       final m = jsonDecode(payload.substring(5)) as Map;
-      return RingInfo(m['id'] as int, m['t'] as String, m['b'] as String,
-          RingConfig.fromJson((m['c'] as Map?) ?? const {}));
+      final id = m['id'] as int;
+      return RingInfo(id, m['t'] as String, m['b'] as String,
+          RingConfig.fromJson((m['c'] as Map?) ?? const {}), origin: (m['o'] as int?) ?? id);
     } catch (_) {
       return null;
     }
@@ -344,14 +350,17 @@ class AlarmService {
 
 /// The two buttons of a ringing alarm, also used when the app is closed.
 class AlarmActions {
+  /// Alarm ids are unique below 5000, so this is unique for every alarm.
+  static int snoozeIdFor(int origin) => kSnoozeBase + origin;
+
   static Future<void> snooze(String? payload) async {
     final info = RingInfo.parse(payload);
     if (info == null) return;
     await NotificationHub.init();
     await AlarmService.ensureChannel(info.cfg);
-    final id = kSnoozeBase + (info.id % 89);
+    final id = AlarmActions.snoozeIdFor(info.origin);
     final secs = kTestIntervalSeconds > 0 ? 20 : info.cfg.snoozeMin * 60;
-    final again = RingInfo(id, info.title, info.body, info.cfg);
+    final again = RingInfo(id, info.title, info.body, info.cfg, origin: info.origin);
     await NotificationHub.zoned(id, info.title, info.body, DateTime.now().add(Duration(seconds: secs)),
         AlarmService.ringDetails(info.cfg),
         payload: again.encode(), alarm: true);
